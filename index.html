@@ -127,6 +127,11 @@
   .card input{width:100%;padding:13px 14px;border:1px solid #d0d5dd;border-radius:12px;font-size:16px;margin:10px 0 4px}
   .toast{position:fixed;z-index:3000;left:50%;bottom:calc(var(--sb) + 90px);transform:translateX(-50%);background:#1B2430;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
   .toast.on{opacity:1}
+  #mCsv .ct{line-height:1.5;color:#1B2430}
+  #mCsv table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+  #mCsv th,#mCsv td{padding:6px 8px;border-bottom:1px solid #e4e7ec;text-align:right}
+  #mCsv th:first-child,#mCsv td:first-child{text-align:left}
+  #mCsv tr.tot td{font-weight:700;border-bottom:0}
   .spin{display:inline-block;width:16px;height:16px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px}
   @keyframes s{to{transform:rotate(360deg)}}
 </style>
@@ -135,6 +140,7 @@
 <header>
   <h1>PhotoSurvey PV Sardegna<small id="who">—</small></h1>
   <button class="pill" id="btnQ" hidden></button>
+  <button class="pill" id="btnCsv" hidden title="Carica il CSV esportato da Programmazione Sardegna">📥 Carica CSV</button><input type="file" id="fCsv" accept=".csv,text/csv" hidden>
   <button class="pill" id="btnUser">Utente</button>
 </header>
 
@@ -221,6 +227,14 @@
   </div>
 </div>
 
+<div class="modal" id="mCsv">
+  <div class="card" style="max-width:480px">
+    <h2>📥 Richieste da Programmazione Sardegna</h2>
+    <div id="csvBody" class="ct muted"></div>
+    <div class="btns"><button class="btn p" id="bCsvOk">OK</button></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -245,7 +259,7 @@ function userCode(n){ // iniziale del nome + iniziale del cognome (Raffaello San
 }
 function titleCase(n){ return cleanName(n).toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()); }
 function user(){ return store.get('ps_user')||''; }
-function showUser(){ const u=user(); $('#who').textContent = u ? `${u} · ${userCode(u)}` : 'Imposta il tuo nome'; }
+function showUser(){ const u=user(); $('#who').textContent = u ? `${u} · ${userCode(u)}` : 'Imposta il tuo nome'; if(typeof showCsvBtn==='function') showCsvBtn(); }
 function openUser(){ $('#iName').value=user(); updCode(); $('#mUser').classList.add('open'); setTimeout(()=>$('#iName').focus(),50); }
 function updCode(){ const v=$('#iName').value; $('#iCode').textContent = cleanName(v).split(' ').length>=2 ? `Codice autore: ${userCode(v)}` : 'Registra nome e cognome'; }
 $('#iName').addEventListener('input',updCode);
@@ -490,6 +504,46 @@ async function loadReq(){
   }catch(err){ REQ=REQ||{pv:{}}; }
   if($('#pReq').classList.contains('open')) renderReq();
 }
+/* ---------- Caricamento del CSV "da-fare" di Programmazione Sardegna (solo utenti abilitati) ---------- */
+const CSV_USERS=['Raffaello Sanna','Claudio Sanna','Gianmarco Sanna','Fabrizio Lampis'];
+const CTOK_ENC={iv:'GinW7OfIxevqhtuI',ct:'r0zoh3v2HBqawVI7vmybm+5jwhPDY21/hP3f5Q26nq5SlV2grx0k9g=='}; // codice di invio, cifrato con la chiave comune
+const nmk=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/\s+/).filter(Boolean).sort().join(' ');
+function showCsvBtn(){ try{ $('#btnCsv').hidden=!CSV_USERS.map(nmk).includes(nmk(user())); }catch(e){} }
+showCsvBtn();
+function csvRows(t){ if(t.charCodeAt(0)===0xFEFF) t=t.slice(1); const rows=[]; let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){ const c=t[i]; if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c==='"') q=true; else if(c===';'){row.push(f);f='';} else if(c==='\n'){row.push(f.replace(/\r$/,''));rows.push(row);row=[];f='';} else f+=c; }
+  if(f||row.length){row.push(f.replace(/\r$/,''));rows.push(row);} const A=rows.filter(r=>r.length>1); const H=A[0]||[];
+  return A.slice(1).map(r=>Object.fromEntries(H.map((h,i)=>[h,r[i]??'']))).filter(r=>r['Numero']&&!isNaN(parseInt(r['Codice PV'],10))); }
+function csvShow(html,busy){ $('#csvBody').innerHTML=html; $('#bCsvOk').hidden=!!busy; $('#mCsv').classList.add('open'); }
+$('#bCsvOk').onclick=()=>$('#mCsv').classList.remove('open');
+$('#btnCsv').onclick=()=>{ if(!CKEY){ toast('Prima sblocca l\'app con la password comune',3000); openUnlock(); return; } $('#fCsv').value=''; $('#fCsv').click(); };
+$('#fCsv').onchange=async()=>{ const file=$('#fCsv').files[0]; if(!file) return;
+  try{
+    csvShow('<span class="spin" style="border-color:#0d2a4a;border-right-color:transparent"></span> Carico le richieste…',true);
+    const txt=await file.text(); const rows=csvRows(txt);
+    if(!rows.length) throw new Error('Il file non contiene richieste: controlla di aver scelto il CSV esportato da Programmazione Sardegna.');
+    const prev=new Set(Object.values((REQ&&REQ.pv)||{}).flat().map(x=>x.n));
+    const cnt={ENILIVE:{c:0,p:0},Q8:{c:0,p:0}}; const nums=new Set(), pvs=new Set();
+    for(const r of rows){ const s=r['Fonte']==='Siebel'?'Q8':'ENILIVE'; cnt[s][r['Tipo']==='Programmata'?'p':'c']++; nums.add(r['Numero']); pvs.add(String(parseInt(r['Codice PV'],10))); }
+    const tok=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(CTOK_ENC.iv)},CKEY,b64d(CTOK_ENC.ct)));
+    const m=file.name.match(/(\d{4})-(\d\d)-(\d\d)/); const dCsv=m?`${+m[3]}/${+m[2]}`:'';
+    const res=await fetch(RELAY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'putCsv',ctoken:tok,csv:txt,file:file.name,generato:dCsv})}).then(r=>r.json());
+    if(!res.ok) throw new Error(res.error==='token'?'Il servizio ha rifiutato il codice di invio.':'Il servizio non ha accettato il file: '+res.error);
+    await loadReq();
+    const all=Object.values((REQ&&REQ.pv)||{}).flat(); const chk={ENILIVE:{c:0,p:0},Q8:{c:0,p:0}};
+    for(const x of all) if(chk[x.src]) chk[x.src][String(x.tipo).toUpperCase()==='PROGRAMMATA'?'p':'c']++;
+    const same=all.length===rows.length&&Object.keys(REQ.pv).length===pvs.size&&['ENILIVE','Q8'].every(s=>chk[s].c===cnt[s].c&&chk[s].p===cnt[s].p);
+    const nNew=[...nums].filter(n=>!prev.has(n)).length, nOut=[...prev].filter(n=>!nums.has(n)).length;
+    const ora=String(res.aggiornato||'').slice(11,16);
+    const row=(l,o)=>`<tr><td>${l}</td><td>${o.c}</td><td>${o.p}</td><td><b>${o.c+o.p}</b></td></tr>`;
+    const diff=!prev.size?'':`Rispetto all'elenco precedente ${nNew===1?'c\'è 1 richiesta nuova':`ci sono ${nNew} richieste nuove`} e ${nOut===1?'ne è uscita 1':`ne sono uscite ${nOut}`}. `;
+    csvShow(`<p style="margin:0">Ho caricato le chiamate dal CSV${dCsv?' del '+dCsv:''}: l'app ora mostra <b>${rows.length} richieste su ${pvs.size} PV</b>, aggiornate alle ${esc(ora)}. `+
+      (same?'Dopo il caricamento ho riletto i dati come li legge l\'app e i numeri corrispondono.':'<b style="color:#b42318">Attenzione: rileggendo i dati come li legge l\'app i numeri non corrispondono al file. Riprova o avvisa Raffaello.</b>')+`</p>
+      <table><thead><tr><th></th><th>Su chiamata</th><th>Programmate</th><th>Totale</th></tr></thead><tbody>${row('ENILIVE',cnt.ENILIVE)}${row('Q8',cnt.Q8)}<tr class="tot"><td>Totale</td><td>${cnt.ENILIVE.c+cnt.Q8.c}</td><td>${cnt.ENILIVE.p+cnt.Q8.p}</td><td>${rows.length}</td></tr></tbody></table>
+      <p style="margin:0">${diff}I telefoni vedono l'elenco nuovo alla prossima apertura dell'app.</p>`);
+  }catch(e){ csvShow(`<p style="margin:0;color:#b42318">${esc(e.message||String(e))}</p><p style="margin:8px 0 0">Le richieste nell'app non sono cambiate.</p>`); }
+};
 const fmtD=d=>{ const m=String(d||'').match(/^(\d{4})-(\d\d)-(\d\d)/); return m?`${m[3]}/${m[2]}/${m[1]}`:(d||''); };
 const NOFORF=['EXTRA','IMPEGNO MATERIALE','INTERVENTO LISTINO','APERTO IN GARANZIA'];
 const rqKind=r=>{ const t=String(r.tipo||'').toUpperCase(); if(t==='PROGRAMMATA') return 'pg'; if(t==='EXTRAFORFAIT'||NOFORF.includes(String(r.stato||'').toUpperCase())) return 'ex'; return ''; };
