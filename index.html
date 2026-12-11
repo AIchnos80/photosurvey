@@ -359,16 +359,34 @@ $('#tMario').onclick=()=>{ if(!CONTACTS){ toast('🔒 Modalità Super Mario Bros
 $('#fCam').onchange=e=>addFiles(e.target.files,e.target);
 $('#fGal').onchange=e=>addFiles(e.target.files,e.target);
 
+/* Riduce ogni foto (fotocamera o galleria) a JPEG con lato lungo max MAX_SIDE e peso max MAX_BYTES.
+   Prova più decodificatori in sequenza: se uno fallisce (HEIC, foto enormi, browser vecchi) passa al successivo. */
+const MAX_BYTES = 1.8e6;
+async function decodeImg(file){
+  const tries=[
+    ()=>createImageBitmap(file,{imageOrientation:'from-image'}),
+    ()=>createImageBitmap(file),
+    ()=>new Promise((ok,ko)=>{ const i=new Image(); i.decoding='async'; i.onload=()=>ok(i); i.onerror=()=>ko(new Error('img')); i.src=URL.createObjectURL(file); })
+  ];
+  for(const t of tries){ try{ if(!window.createImageBitmap && t!==tries[2]) continue; const im=await t(); const w=im.naturalWidth||im.width, h=im.naturalHeight||im.height; if(w&&h) return {im,w,h}; }catch(_){} }
+  throw new Error('decode');
+}
+async function encodeJpeg(im,w,h,side,q){
+  const k=Math.min(1, side/Math.max(w,h));
+  const cv=document.createElement('canvas'); cv.width=Math.max(1,Math.round(w*k)); cv.height=Math.max(1,Math.round(h*k));
+  const cx=cv.getContext('2d'); cx.imageSmoothingEnabled=true; cx.imageSmoothingQuality='high'; cx.drawImage(im,0,0,cv.width,cv.height);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',q)); cv.width=cv.height=0; return blob;
+}
 async function shrink(file){
+  let d;
+  try{ d=await decodeImg(file); }catch(e){ if(file.size>MAX_BYTES) toast('⚠️ Una foto non si riesce a ridurre: verrà inviata originale ('+(file.size/1048576).toFixed(1)+' MB)',4000); return file; }
   try{
-    let src, w, h;
-    if(window.createImageBitmap){ src=await createImageBitmap(file,{imageOrientation:'from-image'}); w=src.width; h=src.height; }
-    else{ src=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=URL.createObjectURL(file); }); w=src.naturalWidth; h=src.naturalHeight; }
-    const k=Math.min(1, MAX_SIDE/Math.max(w,h));
-    if(k===1 && file.size<2.5e6 && /jpe?g/i.test(file.type)) return file;
-    const cv=document.createElement('canvas'); cv.width=Math.round(w*k); cv.height=Math.round(h*k);
-    cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);
-    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',QUALITY));
+    const {im,w,h}=d;
+    if(Math.max(w,h)<=MAX_SIDE && file.size<=MAX_BYTES && /jpe?g/i.test(file.type)) return file;
+    let side=MAX_SIDE, q=QUALITY, blob=null;
+    for(let i=0;i<5;i++){ blob=await encodeJpeg(im,w,h,side,q); if(!blob||blob.size<=MAX_BYTES) break; if(q>0.7) q=0.72; else side=Math.round(side*0.8); }
+    if(im.close) try{ im.close(); }catch(_){}
+    if(im.src&&im.src.startsWith('blob:')) URL.revokeObjectURL(im.src);
     return blob||file;
   }catch(e){ return file; }
 }
