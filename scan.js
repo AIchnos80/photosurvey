@@ -191,7 +191,8 @@ function pickFile(capture){ // da chiamare dentro un tocco dell'utente
     i.style.display='none'; document.body.appendChild(i); i.onchange=()=>{ const f=i.files&&i.files[0]; i.remove(); res(f||null); }; i.click(); });
 }
 // Apre la fotocamera nella pagina; risolve con la foto (Blob/File) oppure null se annullato
-async function shoot(title){
+// onShot (facoltativo): modalità a più scatti, la fotocamera resta aperta e ogni foto va a onShot; si chiude con ✓ Fine
+async function shoot(title,onShot){
   camUi(); const M=document.getElementById('mCam'), V=document.getElementById('cmV'), S=document.getElementById('cmS'), G=document.getElementById('cmG'),
     X=document.getElementById('cmX'), L=document.getElementById('cmL'), MSG=document.getElementById('cmM');
   document.getElementById('cmT').textContent=title||'Foto'; M.classList.add('open'); V.hidden=false; MSG.hidden=true; S.disabled=true; L.hidden=true;
@@ -199,10 +200,14 @@ async function shoot(title){
   const stop=()=>{ if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null; V.srcObject=null; };
   const fail=t=>{ stop(); V.hidden=true; MSG.hidden=false; MSG.innerHTML=t+'<br><br><button id="cmA" style="border:0;border-radius:12px;padding:12px 16px;font:600 15px system-ui,sans-serif;background:#f2a900;color:#0d2a4a">📷 Usa la fotocamera del telefono</button>'; S.disabled=true; };
   return new Promise(async res=>{
+    let n=0; X.textContent=onShot?'✓ Fine':'✕ Annulla';
     const done=v=>{ stop(); M.classList.remove('open'); res(v); };
-    X.onclick=()=>done(null);
-    G.onclick=async()=>{ const f=await pickFile(false); if(f) done(f); };
-    M.onclick=async e=>{ if(e.target&&e.target.id==='cmA'){ const f=await pickFile(true); if(f) done(f); } };
+    const got=async b=>{ if(!onShot){ done(b); return; } n++; try{ await onShot(b); }catch(_){}
+      MSG.hidden=false; MSG.textContent=`✓ ${n} foto aggiunte – scatta ancora o tocca ✓ Fine`; S.disabled=false; X.textContent=`✓ Fine (${n})`;
+      V.style.opacity=.3; setTimeout(()=>V.style.opacity=1,120); };
+    X.onclick=()=>done(onShot?n:null);
+    G.onclick=async()=>{ const f=await pickFile(false); if(f) got(f); };
+    M.onclick=async e=>{ if(e.target&&e.target.id==='cmA'){ const f=await pickFile(true); if(f) got(f); } };
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ fail('Questo browser non permette di usare la fotocamera dentro l\'app.<br>Usa la fotocamera del telefono oppure 🖼️ Galleria.'); return; }
     try{ stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}}}); }
     catch(e){ fail(/NotAllowed|Permission/i.test(e.name+e.message)?'Accesso alla fotocamera negato.<br>Consenti la fotocamera per questo sito nelle impostazioni del browser, oppure:':'Fotocamera non disponibile ('+e.name+').'); return; }
@@ -225,7 +230,7 @@ async function shoot(title){
         }
         if(!blob) blob=await frame();
         if(!blob) throw new Error('la fotocamera non ha restituito l\'immagine');
-        done(blob);
+        await got(blob);
       }catch(e){ MSG.textContent='⚠️ Scatto non riuscito: '+e.message+'. Riprova oppure usa 🖼️ Galleria.'; S.disabled=false; }
     };
   });
