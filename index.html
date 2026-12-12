@@ -604,7 +604,7 @@ function openDet(r){ if(!r) return; const k=rqKind(r);
     +`<div class="m" style="margin-top:4px">PV ${esc(sel.id)} · ${esc(sel.c)} · ${esc(sel.a.replace(/^\d+\s/,''))}</div>`
     +`<div class="o">${esc(r.desc||r.ogg||'')}</div><div class="m">${esc([r.stato,r.tipo,r.src].filter(Boolean).join(' · '))}</div>`;
   DREQ=r; $('#dPrompt').textContent=gemPrompt(r); $('#dPortal').textContent=r.src==='Q8'?'Siebel':(r.src==='ENILIVE'?'RAM':'Siebel / RAM');
-  detReset(); scReset();
+  detReset(); scReset(); if(!window.Scan) loadScript('scan.js?v=3').catch(()=>{});
   $('#bDuvri').style.display=''; $('#dDuvriNo').style.display='none';
   $('#pDet').classList.add('open'); history.pushState({det:1},''); }
 let DREQ=null;
@@ -683,17 +683,19 @@ function renderScan(){
   const b=$('#bScSend'); b.hidden=!(nD||nR); b.textContent=nD&&nR?'📤 Invia DUVRI e RDL':(nD?'📤 Invia solo DUVRI (manca RDL)':'📤 Invia solo RDL (manca DUVRI)');
   $('#dScName').textContent=DREQ&&sel?`«${scName('DUVRI')}» / «${scName('RDL')}»`:'';
 }
-function scPick(k){ if(!user()){ openUser(); return; } SCANK=k; $('#fScan').value=''; $('#fScan').click(); if(!window.Scan) loadScript('scan.js?v=2').catch(()=>{}); }
-$('#bScD').onclick=()=>scPick('DUVRI'); $('#bScR').onclick=()=>scPick('RDL');
-$('#fScan').onchange=async e=>{ const f=e.target.files&&e.target.files[0]; if(!f){ toast('Nessuna foto ricevuta dalla fotocamera: riprova',3500); return; } const k=SCANK;
-  toast('📄 Preparo la pagina…',2000);
-  try{ if(!window.Scan) await loadScript('scan.js?v=2');
+async function scPick(k){ if(!user()){ openUser(); return; } SCANK=k;
+  try{ if(!window.Scan) await loadScript('scan.js?v=3'); const f=await Scan.shoot(`${k} · pagina ${SCAN[k].length+1}`); if(f) await scHandle(f,k); }
+  catch(err){ toast('⚠️ Fotocamera: '+(err&&err.message||err),5000); } }
+async function scHandle(f,k){
+  try{ if(!window.Scan) await loadScript('scan.js?v=3');
     const b=await Scan.edit(f,`${k} · pagina ${SCAN[k].length+1}`); if(b){ SCAN[k].push({blob:b,url:URL.createObjectURL(b)}); renderScan(); } }
-  catch(err){ toast('⚠️ Foto non elaborata: '+(err&&err.message||err)+' – riprova',6000); } };
+  catch(err){ toast('⚠️ Foto non elaborata: '+(err&&err.message||err)+' – riprova',6000); } }
+$('#bScD').onclick=()=>scPick('DUVRI'); $('#bScR').onclick=()=>scPick('RDL');
+$('#fScan').onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f) scHandle(f,SCANK); };
 $('#dScT').onclick=e=>{ const b=e.target.closest('button[data-k]'); if(!b) return; const p=SCAN[b.dataset.k].splice(+b.dataset.i,1)[0]; URL.revokeObjectURL(p.url); renderScan(); };
 $('#bScSend').onclick=async()=>{ if(!DREQ||!sel||!user()) return;
   const btn=$('#bScSend'), lbl=btn.textContent; btn.disabled=true; btn.innerHTML='<span class="spin"></span> Preparo i PDF…';
-  try{ if(!window.Scan) await loadScript('scan.js?v=2');
+  try{ if(!window.Scan) await loadScript('scan.js?v=3');
     const files=[];
     for(const k of ['DUVRI','RDL']) if(SCAN[k].length){ const name=scName(k); const pdf=await Scan.pdf(SCAN[k].map(p=>p.blob),name.replace(/\.pdf$/,''));
       files.push({name:'CHIUDERE '+name,b64:await b64(pdf)}); }   // il prefisso CHIUDERE indirizza il flusso alla cartella _DA CHIUDERE SIEBEL (e viene tolto)

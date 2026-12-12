@@ -164,5 +164,60 @@ async function pdf(blobs,title){
     doc.addPage([pw,ph]).drawImage(img,{x:0,y:0,width:pw,height:ph}); }
   return new Blob([await doc.save()],{type:'application/pdf'});
 }
-window.Scan={edit,pdf};
+
+// ---------- Fotocamera dentro l'app (non dipende dall'app fotocamera del telefono) ----------
+const ccss=`#mCam{position:fixed;inset:0;z-index:3100;background:#000;display:none;flex-direction:column}
+#mCam.open{display:flex}
+#mCam .ch{color:#fff;padding:10px 14px;font:600 15px system-ui,sans-serif;display:flex;justify-content:space-between;align-items:center}
+#mCam .cv{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#mCam video{max-width:100%;max-height:100%}
+#mCam .msg{color:#fff;font:15px system-ui,sans-serif;text-align:center;padding:20px;line-height:1.45}
+#mCam .cb{display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(16px + env(safe-area-inset-bottom))}
+#mCam .cb button{border:0;border-radius:12px;padding:12px 10px;font:600 14px system-ui,sans-serif;background:#eef0f3;color:#0d2a4a;min-width:84px}
+#mCam .cb .shot{width:72px;height:72px;min-width:72px;border-radius:50%;background:#fff;border:5px solid #f2a900;padding:0}
+#mCam .cb .shot:disabled{opacity:.4}`;
+function camUi(){
+  if(document.getElementById('mCam')) return;
+  const s=document.createElement('style'); s.textContent=ccss; document.head.appendChild(s);
+  const d=document.createElement('div'); d.id='mCam';
+  d.innerHTML=`<div class="ch"><span id="cmT">Foto</span><button id="cmL" style="background:none;border:0;color:#fff;font-size:22px" hidden aria-label="Torcia">🔦</button></div>
+  <div class="cv"><video id="cmV" playsinline muted autoplay></video><div class="msg" id="cmM" hidden></div></div>
+  <div class="cb"><button id="cmX">✕ Annulla</button><button class="shot" id="cmS" aria-label="Scatta"></button><button id="cmG">🖼️ Galleria</button></div>`;
+  document.body.appendChild(d);
+}
+function pickFile(capture){ // da chiamare dentro un tocco dell'utente
+  return new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; if(capture) i.setAttribute('capture','environment');
+    i.style.display='none'; document.body.appendChild(i); i.onchange=()=>{ const f=i.files&&i.files[0]; i.remove(); res(f||null); }; i.click(); });
+}
+// Apre la fotocamera nella pagina; risolve con la foto (Blob/File) oppure null se annullato
+async function shoot(title){
+  camUi(); const M=document.getElementById('mCam'), V=document.getElementById('cmV'), S=document.getElementById('cmS'), G=document.getElementById('cmG'),
+    X=document.getElementById('cmX'), L=document.getElementById('cmL'), MSG=document.getElementById('cmM');
+  document.getElementById('cmT').textContent=title||'Foto'; M.classList.add('open'); V.hidden=false; MSG.hidden=true; S.disabled=true; L.hidden=true;
+  let stream=null, torch=false;
+  const stop=()=>{ if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null; V.srcObject=null; };
+  const fail=t=>{ stop(); V.hidden=true; MSG.hidden=false; MSG.innerHTML=t+'<br><br><button id="cmA" style="border:0;border-radius:12px;padding:12px 16px;font:600 15px system-ui,sans-serif;background:#f2a900;color:#0d2a4a">📷 Usa la fotocamera del telefono</button>'; S.disabled=true; };
+  return new Promise(async res=>{
+    const done=v=>{ stop(); M.classList.remove('open'); res(v); };
+    X.onclick=()=>done(null);
+    G.onclick=async()=>{ const f=await pickFile(false); if(f) done(f); };
+    M.onclick=async e=>{ if(e.target&&e.target.id==='cmA'){ const f=await pickFile(true); if(f) done(f); } };
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ fail('Questo browser non permette di usare la fotocamera dentro l\'app.<br>Usa la fotocamera del telefono oppure 🖼️ Galleria.'); return; }
+    try{ stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}}}); }
+    catch(e){ fail(/NotAllowed|Permission/i.test(e.name+e.message)?'Accesso alla fotocamera negato.<br>Consenti la fotocamera per questo sito nelle impostazioni del browser, oppure:':'Fotocamera non disponibile ('+e.name+').'); return; }
+    if(!M.classList.contains('open')){ stop(); return; }
+    V.srcObject=stream; try{ await V.play(); }catch(_){}
+    const track=stream.getVideoTracks()[0];
+    try{ const cp=track.getCapabilities&&track.getCapabilities(); if(cp&&cp.torch){ L.hidden=false; L.onclick=async()=>{ torch=!torch; try{ await track.applyConstraints({advanced:[{torch}]}); }catch(_){} L.style.opacity=torch?1:.6; }; L.style.opacity=.6; } }catch(_){}
+    S.disabled=false;
+    S.onclick=async()=>{ S.disabled=true; let blob=null;
+      try{ if(window.ImageCapture){ const ic=new ImageCapture(track); blob=await Promise.race([ic.takePhoto(),new Promise((_,ko)=>setTimeout(()=>ko(new Error('timeout')),5000))]); } }catch(_){ blob=null; }
+      if(!blob||!blob.size){ const c=document.createElement('canvas'); c.width=V.videoWidth; c.height=V.videoHeight; c.getContext('2d').drawImage(V,0,0); blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)); }
+      // se lo scatto ad alta risoluzione ha orientamento diverso dall'anteprima, uso il fotogramma dell'anteprima
+      try{ const bm=await createImageBitmap(blob); const pv=V.videoHeight>V.videoWidth, ph=bm.height>bm.width; if(bm.close) bm.close();
+        if(pv!==ph){ const c=document.createElement('canvas'); c.width=V.videoWidth; c.height=V.videoHeight; c.getContext('2d').drawImage(V,0,0); blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)); } }catch(_){}
+      done(blob); };
+  });
+}
+window.Scan={edit,pdf,shoot};
 })();
