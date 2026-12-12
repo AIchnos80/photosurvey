@@ -110,7 +110,6 @@
   .empty{text-align:center;color:#667;padding:48px 16px;line-height:1.5}
   .empty b{display:block;font-size:40px;margin-bottom:8px}
   .tip{flex:0 0 52px;display:flex} .btn.mini{flex:1;padding:14px 0;font-size:18px} .btn.mini:disabled{pointer-events:none}
-  #dScT .scl{position:absolute;left:3px;bottom:3px;background:rgba(13,42,74,.8);color:#fff;font-size:10.5px;padding:1px 5px;border-radius:6px}
   .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
   .thumbs div{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#eef0f3}
   .thumbs img{width:100%;height:100%;object-fit:cover}
@@ -172,7 +171,6 @@
     <button class="btn s" id="bGal">🖼️ Galleria</button>
     <span class="tip" id="tMario" title="Modalità Super Mario Bros"><button class="btn s mini" id="bMario" disabled aria-label="Modalità Super Mario Bros">🔧</button></span>
   </div>
-  <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
   <input type="file" id="fGal" accept="image/*" multiple hidden>
   <div class="thumbs" id="thumbs"></div>
   <div class="btns"><button class="btn a" id="bSend" disabled>Invia foto</button></div>
@@ -188,13 +186,6 @@
   <header><button class="back" id="bDetBack" aria-label="Indietro">←</button><h2>📝 Dettagli Intervento</h2></header>
   <div class="det">
     <div class="rq" id="dReq" style="cursor:default;padding-right:14px"></div>
-    <div class="blk" id="dScan"><h3>📑 Documenti firmati per la chiusura</h3>
-      <div class="row2"><button class="btn s" id="bScD">📷 Foto DUVRI</button><button class="btn s" id="bScR">📷 Foto RDL</button></div>
-      <input type="file" id="fScan" accept="image/*" capture="environment" hidden>
-      <div class="dthumbs" id="dScT"></div>
-      <button class="btn a" id="bScSend" style="width:100%;margin-top:10px" hidden>📤 Invia DUVRI e RDL</button>
-      <div class="soon" id="dScNote" style="margin-top:8px">Fotografa il foglio intero su un piano: l'app lo raddrizza, lo porta in formato A4 e prepara il PDF <b id="dScName"></b>. Una foto per pagina.</div>
-    </div>
     <div class="blk" id="dDuvri"><h3>📄 DUVRI</h3>
       <button class="btn s" id="bDuvri" style="width:100%">📄 Compila DUVRI pdf</button>
       <div class="soon" id="dDuvriNo" style="display:none">Modello DUVRI ENILIVE ... in arrivo</div>
@@ -206,7 +197,6 @@
         <li><b>Copia</b> il sunto di Gemini, apri <span id="dPortal">Siebel / RAM</span> e incollalo nella descrizione intervento.</li>
       </ol>
       <div class="row2"><button class="btn s" id="bDetCam">📷 Scatta foto</button><button class="btn s" id="bDetRec">🎙️ Registra</button></div>
-      <input type="file" id="fDetCam" accept="image/*" capture="environment" hidden>
       <div class="dthumbs" id="dThumbs"></div>
       <div class="drec" id="dRec" hidden><audio id="dAudio" controls></audio><button class="mini x2" id="bRecDel" aria-label="Elimina registrazione">×</button></div>
       <button class="btn a" id="bGem" style="width:100%;margin-top:10px">✨ Invia a Gemini</button>
@@ -247,8 +237,6 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const MAILBOX = 'r.sanna@argelato.onmicrosoft.com';
-const PREFIX = 'PHOTOSURVEY';
 const RELAY_URL = 'https://script.google.com/macros/s/AKfycby9u-ObyxCjEwAUIHVE3zeQuEoOF7Wyaio2T46SnL2dkZjW0CHiyb7U8iyzDGMMd6v-/exec';      // app web Google Apps Script (/exec)
 const RELAY_TOKEN = 'ps_RHZvge1WZnZLKjpD6ZXSb59S';
 const MAX_SIDE = 2560, QUALITY = 0.85, BATCH_BYTES = 12*1024*1024, BATCH_FILES = 20;
@@ -353,7 +341,7 @@ $('#near').onclick=()=>locate(()=>{
 
 /* ---------- foto ---------- */
 // Fotocamera dentro l'app (alcuni telefoni, es. TCL, non restituiscono la foto scattata con l'app fotocamera esterna)
-async function inAppCam(title,add){ try{ if(!window.Scan) await loadScript('scan.js?v=5'); await Scan.shoot(title,add); }catch(err){ toast('⚠️ Fotocamera: '+(err&&err.message||err),5000); } }
+async function inAppCam(title,add){ try{ if(!window.Cam) await loadScript('camera.js?v=1'); await Cam.shoot(title,add); }catch(err){ toast('⚠️ Fotocamera: '+(err&&err.message||err),5000); } }
 $('#bCam').onclick=()=>{ if(!user()){ openUser(); return; } if(!sel) return;
   inAppCam(`PV ${sel.id} · foto`,b=>addFiles([b instanceof File?b:new File([b],'foto.jpg',{type:'image/jpeg',lastModified:Date.now()})],{value:''})); };
 $('#bGal').onclick=()=>{ if(!user()){ openUser(); return; } $('#fGal').click(); };
@@ -367,7 +355,6 @@ function navUrl(p){
 function openNav(){ if(!sel||sel.lat==null) return; const u=navUrl(sel); if(u.startsWith('http')) window.open(u,'_blank'); else location.href=u; }
 $('#sNav').onclick=openNav; $('#sNav').onkeydown=e=>{ if(e.key==='Enter') openNav(); };
 $('#tMario').onclick=()=>{ if(!CONTACTS){ toast('🔒 Modalità Super Mario Bros: serve la password',2500); openUnlock(); return; } openReq(); };
-$('#fCam').onchange=e=>addFiles(e.target.files,e.target);
 $('#fGal').onchange=e=>addFiles(e.target.files,e.target);
 
 /* Riduce ogni foto (fotocamera o galleria) a JPEG con lato lungo max MAX_SIDE e peso max MAX_BYTES.
@@ -442,7 +429,6 @@ function fileName(p,used){ // <SiteId>.<aaMMgg>.<HHmmss>.<autore>.jpg con l'ora 
   while(used.has(n=`${sel.id}.${stamp(d)}.${userCode(user())}.jpg`)) d=new Date(d.getTime()+1000);
   used.add(n); return n;
 }
-function subject(){ return `${PREFIX} ${sel.id} ${user()}`; }
 
 /* ---------- coda di invio (IndexedDB: sopravvive a chiusura app e assenza di rete) ---------- */
 const memQ=[]; let db=null;
@@ -573,7 +559,6 @@ $('#fCsv').onchange=async()=>{ const file=$('#fCsv').files[0]; if(!file) return;
       <p style="margin:0">${diff}I telefoni vedono l'elenco nuovo alla prossima apertura dell'app.</p>`);
   }catch(e){ csvShow(`<p style="margin:0;color:#b42318">${esc(e.message||String(e))}</p><p style="margin:8px 0 0">Le richieste nell'app non sono cambiate.</p>`); }
 };
-const fmtD=d=>{ const m=String(d||'').match(/^(\d{4})-(\d\d)-(\d\d)/); return m?`${m[3]}/${m[2]}/${m[1]}`:(d||''); };
 const NOFORF=['EXTRA','IMPEGNO MATERIALE','INTERVENTO LISTINO','APERTO IN GARANZIA'];
 const rqKind=r=>{ const t=String(r.tipo||'').toUpperCase(); if(t==='PROGRAMMATA') return 'pg'; if(t==='EXTRAFORFAIT'||NOFORF.includes(String(r.stato||'').toUpperCase())) return 'ex'; return ''; };
 const fmtDT=d=>{ const m=String(d||'').match(/^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/); return m?`${m[3]}/${m[2]}/${m[1]}${m[4]?' '+m[4]+':'+m[5]:''}`:(d||''); };
@@ -607,7 +592,7 @@ function openDet(r){ if(!r) return; const k=rqKind(r);
     +`<div class="m" style="margin-top:4px">PV ${esc(sel.id)} · ${esc(sel.c)} · ${esc(sel.a.replace(/^\d+\s/,''))}</div>`
     +`<div class="o">${esc(r.desc||r.ogg||'')}</div><div class="m">${esc([r.stato,r.tipo,r.src].filter(Boolean).join(' · '))}</div>`;
   DREQ=r; $('#dPrompt').textContent=gemPrompt(r); $('#dPortal').textContent=r.src==='Q8'?'Siebel':(r.src==='ENILIVE'?'RAM':'Siebel / RAM');
-  detReset(); scReset(); if(!window.Scan) loadScript('scan.js?v=5').catch(()=>{});
+  detReset();
   $('#bDuvri').style.display=''; $('#dDuvriNo').style.display='none';
   $('#pDet').classList.add('open'); history.pushState({det:1},''); }
 let DREQ=null;
@@ -646,7 +631,6 @@ function renderDet(){
 }
 async function detAdd(f){ try{ const b=await shrink(f); DFOTO.push({file:new File([b],`foto${DFOTO.length+1}.jpg`,{type:'image/jpeg'}),url:URL.createObjectURL(b)}); }catch(_){ DFOTO.push({file:f,url:URL.createObjectURL(f)}); } renderDet(); }
 $('#bDetCam').onclick=()=>inAppCam('Foto per Gemini',detAdd);
-$('#fDetCam').onchange=async e=>{ for(const f of e.target.files){ try{ const b=await shrink(f); DFOTO.push({file:new File([b],`foto${DFOTO.length+1}.jpg`,{type:'image/jpeg'}),url:URL.createObjectURL(b)}); }catch(_){ DFOTO.push({file:f,url:URL.createObjectURL(f)}); } } e.target.value=''; renderDet(); };
 $('#dThumbs').onclick=e=>{ const b=e.target.closest('button[data-i]'); if(!b) return; const f=DFOTO.splice(+b.dataset.i,1)[0]; URL.revokeObjectURL(f.url); renderDet(); };
 $('#bRecDel').onclick=()=>{ if(DAUDIO) URL.revokeObjectURL(DAUDIO.url); DAUDIO=null; renderDet(); };
 $('#bDetRec').onclick=async()=>{
@@ -675,38 +659,6 @@ $('#bGem').onclick=async()=>{ if(!DREQ) return;
   }
   toast(files.length>1?'Il telefono non permette di inviare i file: in Gemini allegali a mano. Messaggio copiato: Incolla':(ok?'📋 Messaggio copiato: in Gemini tieni premuto e scegli Incolla':'Copia non riuscita: apri "Vedi il messaggio" e copialo a mano'),4000);
   setTimeout(openGemini,700); };
-/* ---------- Foto DUVRI / Foto RDL → PDF "<n. richiesta> <PV> DUVRI|RDL.pdf" → archivio (cartella _DA CHIUDERE SIEBEL) ---------- */
-let SCAN={DUVRI:[],RDL:[]}, SCANK='DUVRI';
-const scName=k=>`${DREQ?DREQ.n:''} ${sel?sel.id:''} ${k}.pdf`;
-function scReset(){ for(const k in SCAN) SCAN[k].forEach(p=>URL.revokeObjectURL(p.url)); SCAN={DUVRI:[],RDL:[]}; renderScan(); }
-function renderScan(){
-  const all=[]; for(const k of ['DUVRI','RDL']) SCAN[k].forEach((p,i)=>all.push(`<div><img src="${p.url}" alt=""><span class="scl">${k} ${i+1}</span><button data-k="${k}" data-i="${i}" aria-label="Elimina pagina">×</button></div>`));
-  $('#dScT').innerHTML=all.join('');
-  const nD=SCAN.DUVRI.length, nR=SCAN.RDL.length;
-  $('#bScD').textContent=nD?`📷 DUVRI · pag. ${nD+1}`:'📷 Foto DUVRI'; $('#bScR').textContent=nR?`📷 RDL · pag. ${nR+1}`:'📷 Foto RDL';
-  const b=$('#bScSend'); b.hidden=!(nD||nR); b.textContent=nD&&nR?'📤 Invia DUVRI e RDL':(nD?'📤 Invia solo DUVRI (manca RDL)':'📤 Invia solo RDL (manca DUVRI)');
-  $('#dScName').textContent=DREQ&&sel?`«${scName('DUVRI')}» / «${scName('RDL')}»`:'';
-}
-async function scPick(k){ if(!user()){ openUser(); return; } SCANK=k;
-  try{ if(!window.Scan) await loadScript('scan.js?v=5'); const f=await Scan.shoot(`${k} · pagina ${SCAN[k].length+1}`); if(f) await scHandle(f,k); }
-  catch(err){ toast('⚠️ Fotocamera: '+(err&&err.message||err),5000); } }
-async function scHandle(f,k){
-  try{ if(!window.Scan) await loadScript('scan.js?v=5');
-    const b=await Scan.edit(f,`${k} · pagina ${SCAN[k].length+1}`); if(b){ SCAN[k].push({blob:b,url:URL.createObjectURL(b)}); renderScan(); } }
-  catch(err){ toast('⚠️ Foto non elaborata: '+(err&&err.message||err)+' – riprova',6000); } }
-$('#bScD').onclick=()=>scPick('DUVRI'); $('#bScR').onclick=()=>scPick('RDL');
-$('#fScan').onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f) scHandle(f,SCANK); };
-$('#dScT').onclick=e=>{ const b=e.target.closest('button[data-k]'); if(!b) return; const p=SCAN[b.dataset.k].splice(+b.dataset.i,1)[0]; URL.revokeObjectURL(p.url); renderScan(); };
-$('#bScSend').onclick=async()=>{ if(!DREQ||!sel||!user()) return;
-  const btn=$('#bScSend'), lbl=btn.textContent; btn.disabled=true; btn.innerHTML='<span class="spin"></span> Preparo i PDF…';
-  try{ if(!window.Scan) await loadScript('scan.js?v=5');
-    const files=[];
-    for(const k of ['DUVRI','RDL']) if(SCAN[k].length){ const name=scName(k); const pdf=await Scan.pdf(SCAN[k].map(p=>p.blob),name.replace(/\.pdf$/,''));
-      files.push({name:'CHIUDERE '+name,b64:await b64(pdf)}); }   // il prefisso CHIUDERE indirizza il flusso alla cartella _DA CHIUDERE SIEBEL (e viene tolto)
-    await qAdd({siteId:sel.id,name:user(),photos:files,ts:Date.now()}); updPending(); processQueue();
-    toast(`📤 ${files.map(f=>f.name.slice(9)).join(' e ')} in invio all'archivio`,4000); scReset();
-  }catch(err){ toast('PDF non creato: '+(err.message||err),4000); }
-  finally{ btn.disabled=false; if(!btn.hidden&&btn.querySelector('.spin')) btn.textContent=lbl; } };
 function closeDet(){ detReset(); $('#pDet').classList.remove('open'); }
 $('#bDetBack').onclick=()=>{ if(history.state&&history.state.det) history.back(); else closeDet(); };
 function openReq(){ if(!sel) return; $('#rAll').checked=true; $('#rAllL').textContent='Tutte'; renderReq(); loadReq(); $('#pReq').classList.add('open'); history.pushState({req:1},''); }
