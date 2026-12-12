@@ -171,6 +171,7 @@ const ccss=`#mCam{position:fixed;inset:0;z-index:3100;background:#000;display:no
 #mCam .ch{color:#fff;padding:10px 14px;font:600 15px system-ui,sans-serif;display:flex;justify-content:space-between;align-items:center}
 #mCam .cv{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
 #mCam video{max-width:100%;max-height:100%}
+#mCam video+.msg{position:absolute;left:0;right:0;bottom:8px;padding:8px 14px;background:rgba(0,0,0,.55)}
 #mCam .msg{color:#fff;font:15px system-ui,sans-serif;text-align:center;padding:20px;line-height:1.45}
 #mCam .cb{display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(16px + env(safe-area-inset-bottom))}
 #mCam .cb button{border:0;border-radius:12px;padding:12px 10px;font:600 14px system-ui,sans-serif;background:#eef0f3;color:#0d2a4a;min-width:84px}
@@ -210,13 +211,23 @@ async function shoot(title){
     const track=stream.getVideoTracks()[0];
     try{ const cp=track.getCapabilities&&track.getCapabilities(); if(cp&&cp.torch){ L.hidden=false; L.onclick=async()=>{ torch=!torch; try{ await track.applyConstraints({advanced:[{torch}]}); }catch(_){} L.style.opacity=torch?1:.6; }; L.style.opacity=.6; } }catch(_){}
     S.disabled=false;
-    S.onclick=async()=>{ S.disabled=true; let blob=null;
-      try{ if(window.ImageCapture){ const ic=new ImageCapture(track); blob=await Promise.race([ic.takePhoto(),new Promise((_,ko)=>setTimeout(()=>ko(new Error('timeout')),5000))]); } }catch(_){ blob=null; }
-      if(!blob||!blob.size){ const c=document.createElement('canvas'); c.width=V.videoWidth; c.height=V.videoHeight; c.getContext('2d').drawImage(V,0,0); blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)); }
-      // se lo scatto ad alta risoluzione ha orientamento diverso dall'anteprima, uso il fotogramma dell'anteprima
-      try{ const bm=await createImageBitmap(blob); const pv=V.videoHeight>V.videoWidth, ph=bm.height>bm.width; if(bm.close) bm.close();
-        if(pv!==ph){ const c=document.createElement('canvas'); c.width=V.videoWidth; c.height=V.videoHeight; c.getContext('2d').drawImage(V,0,0); blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)); } }catch(_){}
-      done(blob); };
+    const frame=()=>new Promise(r=>{ const w=V.videoWidth,h=V.videoHeight; if(!w||!h) return r(null);
+      const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(V,0,0,w,h); c.toBlob(b=>r(b&&b.size>1000?b:null),'image/jpeg',.92); });
+    const dims=async b=>{ try{ const bm=await createImageBitmap(b); const d=[bm.width,bm.height]; if(bm.close) bm.close(); return d; }catch(_){ return null; } };
+    S.onclick=async()=>{ S.disabled=true; MSG.hidden=false; MSG.textContent='Scatto…';
+      try{
+        if(!V.videoWidth) await new Promise(r=>{ V.onloadedmetadata=r; setTimeout(r,2000); });
+        let blob=await frame(); const fd=blob&&await dims(blob);           // 1) fotogramma dell'anteprima (sempre affidabile)
+        if(window.ImageCapture&&(!fd||Math.max(fd[0],fd[1])<2400)){        // 2) foto ad alta risoluzione, solo se valida e con lo stesso orientamento
+          try{ const p=await Promise.race([new ImageCapture(track).takePhoto(),new Promise((_,ko)=>setTimeout(()=>ko(new Error('timeout')),4000))]);
+            const pd=p&&p.size>1000&&await dims(p);
+            if(pd&&(!fd||((pd[1]>pd[0])===(fd[1]>fd[0])&&pd[0]*pd[1]>fd[0]*fd[1]))) blob=p; }catch(_){}
+        }
+        if(!blob) blob=await frame();
+        if(!blob) throw new Error('la fotocamera non ha restituito l\'immagine');
+        done(blob);
+      }catch(e){ MSG.textContent='⚠️ Scatto non riuscito: '+e.message+'. Riprova oppure usa 🖼️ Galleria.'; S.disabled=false; }
+    };
   });
 }
 window.Scan={edit,pdf,shoot};
