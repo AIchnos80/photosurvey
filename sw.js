@@ -1,6 +1,6 @@
 // Cache dell'app per l'uso anche con poca rete. I tile della mappa non vengono salvati.
-const CACHE = 'photosurvey-v36';
-const SHELL = ['./', 'index.html', 'pv.json', 'contacts.enc.json', 'requests.enc.json', 'manifest.webmanifest', 'icon.svg', 'icon-192.png',
+const CACHE = 'photosurvey-v37';
+const SHELL = ['./', 'index.html', 'pv.json', 'contacts.enc.json', 'requests.enc.json', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'scan.js?v=1', 'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 
 self.addEventListener('install', e => {
