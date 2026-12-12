@@ -60,7 +60,8 @@ function draw(){
   x.restore();
 }
 async function decode(file){
-  const tries=[()=>createImageBitmap(file,{imageOrientation:'from-image'}),()=>createImageBitmap(file),
+  const tries=[()=>createImageBitmap(file,{imageOrientation:'from-image',resizeWidth:2000,resizeQuality:'high'}),
+    ()=>createImageBitmap(file,{imageOrientation:'from-image'}),()=>createImageBitmap(file),
     ()=>new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ko(new Error('img')); i.src=URL.createObjectURL(file); })];
   for(const t of tries){ try{ if(!window.createImageBitmap&&t!==tries[2]) continue; const im=await t(); const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height; if(w&&h) return {im,w,h}; }catch(_){} }
   throw new Error('Foto non leggibile');
@@ -129,16 +130,19 @@ function whiten(o,W,H){
       const f=Math.min(2.6,Math.max(1,245/b)), p=(y*W+x)*4;
       for(let c=0;c<3;c++){ let v=o[p+c]*f; v=v>235?255:v; o[p+c]=v>255?255:v; } } }
 }
-function busy(on){ document.getElementById('scB').classList.toggle('on',on); }
+function busy(on,t){ const b=document.getElementById('scB'); b.textContent=t||'Elaboro la pagina…'; b.classList.toggle('on',on); }
 // Apre l'editor sulla foto; risolve con il JPEG A4 della pagina, oppure null se annullato
 async function edit(file,title){
-  ui(); const {im,w,h}=await decode(file);
+  ui(); const M=document.getElementById('mScan'); document.getElementById('scT').textContent=title||'Pagina';
+  const c0=document.getElementById('scC'); c0.width=c0.height=0; M.classList.add('open'); busy(true,'Carico la foto…');
+  await new Promise(r=>setTimeout(r,50));
+  let dec; try{ dec=await decode(file); }catch(e){ M.classList.remove('open'); throw e; }
+  const {im,w,h}=dec;
   const k=Math.min(1,SRC_MAX/Math.max(w,h)), cv=document.createElement('canvas'); cv.width=Math.round(w*k); cv.height=Math.round(h*k);
   cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); if(im.close) try{im.close();}catch(_){}
   const W=cv.width,H=cv.height, full=[[0,0],[W,0],[W,H],[0,H]], m=.04;
   st={cv,w:W,h:H,rot:0,mag:null,q:detect(cv)||[[W*m,H*m],[W*(1-m),H*m],[W*(1-m),H*(1-m)],[W*m,H*(1-m)]]};
-  document.getElementById('scT').textContent=title||'Pagina';
-  document.getElementById('mScan').classList.add('open'); busy(false); fit();
+  busy(false); fit();
   return new Promise(res=>{
     const close=v=>{ document.getElementById('mScan').classList.remove('open'); st=null; res(v); };
     document.getElementById('scX').onclick=()=>close(null);

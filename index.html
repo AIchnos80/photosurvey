@@ -683,16 +683,17 @@ function renderScan(){
   const b=$('#bScSend'); b.hidden=!(nD||nR); b.textContent=nD&&nR?'📤 Invia DUVRI e RDL':(nD?'📤 Invia solo DUVRI (manca RDL)':'📤 Invia solo RDL (manca DUVRI)');
   $('#dScName').textContent=DREQ&&sel?`«${scName('DUVRI')}» / «${scName('RDL')}»`:'';
 }
-function scPick(k){ if(!user()){ openUser(); return; } SCANK=k; $('#fScan').value=''; $('#fScan').click(); if(!window.Scan) loadScript('scan.js?v=1').catch(()=>{}); }
+function scPick(k){ if(!user()){ openUser(); return; } SCANK=k; $('#fScan').value=''; $('#fScan').click(); if(!window.Scan) loadScript('scan.js?v=2').catch(()=>{}); }
 $('#bScD').onclick=()=>scPick('DUVRI'); $('#bScR').onclick=()=>scPick('RDL');
-$('#fScan').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; const k=SCANK;
-  try{ if(!window.Scan) await loadScript('scan.js?v=1');
+$('#fScan').onchange=async e=>{ const f=e.target.files&&e.target.files[0]; if(!f){ toast('Nessuna foto ricevuta dalla fotocamera: riprova',3500); return; } const k=SCANK;
+  toast('📄 Preparo la pagina…',2000);
+  try{ if(!window.Scan) await loadScript('scan.js?v=2');
     const b=await Scan.edit(f,`${k} · pagina ${SCAN[k].length+1}`); if(b){ SCAN[k].push({blob:b,url:URL.createObjectURL(b)}); renderScan(); } }
-  catch(err){ toast('Foto non elaborata: '+(err.message||err),3500); } };
+  catch(err){ toast('⚠️ Foto non elaborata: '+(err&&err.message||err)+' – riprova',6000); } };
 $('#dScT').onclick=e=>{ const b=e.target.closest('button[data-k]'); if(!b) return; const p=SCAN[b.dataset.k].splice(+b.dataset.i,1)[0]; URL.revokeObjectURL(p.url); renderScan(); };
 $('#bScSend').onclick=async()=>{ if(!DREQ||!sel||!user()) return;
   const btn=$('#bScSend'), lbl=btn.textContent; btn.disabled=true; btn.innerHTML='<span class="spin"></span> Preparo i PDF…';
-  try{ if(!window.Scan) await loadScript('scan.js?v=1');
+  try{ if(!window.Scan) await loadScript('scan.js?v=2');
     const files=[];
     for(const k of ['DUVRI','RDL']) if(SCAN[k].length){ const name=scName(k); const pdf=await Scan.pdf(SCAN[k].map(p=>p.blob),name.replace(/\.pdf$/,''));
       files.push({name:'CHIUDERE '+name,b64:await b64(pdf)}); }   // il prefisso CHIUDERE indirizza il flusso alla cartella _DA CHIUDERE SIEBEL (e viene tolto)
