@@ -173,6 +173,7 @@
   </div>
   <input type="file" id="fGal" accept="image/*" multiple hidden>
   <div class="thumbs" id="thumbs"></div>
+  <div class="muted" id="bkRow" hidden style="margin-top:10px"></div>
   <div class="btns"><button class="btn a" id="bSend" disabled>Invia foto</button></div>
   <div class="info" id="howto"></div>
 </section>
@@ -342,8 +343,9 @@ $('#near').onclick=()=>locate(()=>{
 /* ---------- foto ---------- */
 // Fotocamera dentro l'app (alcuni telefoni, es. TCL, non restituiscono la foto scattata con l'app fotocamera esterna)
 async function inAppCam(title,add){ try{ if(!window.Cam) await loadScript('camera.js?v=1'); await Cam.shoot(title,add); }catch(err){ toast('⚠️ Fotocamera: '+(err&&err.message||err),5000); } }
-$('#bCam').onclick=()=>{ if(!user()){ openUser(); return; } if(!sel) return;
-  inAppCam(`PV ${sel.id} · foto`,b=>addFiles([b instanceof File?b:new File([b],'foto.jpg',{type:'image/jpeg',lastModified:Date.now()})],{value:''})); };
+$('#bCam').onclick=async()=>{ if(!user()){ openUser(); return; } if(!sel) return;
+  bkOk=await bkPerm(); if(bkDir&&!bkOk) toast('💾 Backup sospeso: accesso alla cartella non concesso',3500);
+  inAppCam(`PV ${sel.id} · foto`,b=>addFiles([b instanceof File?b:new File([b],'foto.jpg',{type:'image/jpeg',lastModified:Date.now()})],{value:''},true)); };
 $('#bGal').onclick=()=>{ if(!user()){ openUser(); return; } $('#fGal').click(); };
 // Navigazione verso il segnaposto del PV con l'app predefinita del telefono
 function navUrl(p){
@@ -388,12 +390,38 @@ async function shrink(file){
     return blob||file;
   }catch(e){ return file; }
 }
-async function addFiles(list,input){
+/* ---------- backup sul dispositivo delle foto scattate con 📷 ----------
+   Chrome/Edge (Android, PC): cartella scelta una volta, sottocartella per PV, salvataggio a ogni scatto.
+   iPhone/iPad (Safari): dopo l'invio si apre la condivisione per "Salva su File". */
+const BK_DIR='showDirectoryPicker' in window;
+const BK_SHARE=!BK_DIR&&(()=>{ try{ return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'t.jpg',{type:'image/jpeg'})]})); }catch(_){ return false; } })();
+let bkDir=null, bkOk=false;
+function bkDb(){ return new Promise((ok,ko)=>{ const r=indexedDB.open('photosurvey-backup',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }); }
+async function bkKv(k,v){ const d=await bkDb(); return new Promise((ok,ko)=>{ const t=d.transaction('kv',v===undefined?'readonly':'readwrite'), s=t.objectStore('kv'); const r=v===undefined?s.get(k):s.put(v,k); t.oncomplete=()=>{ d.close(); ok(r.result); }; t.onerror=()=>{ d.close(); ko(t.error); }; }); }
+async function bkPick(){ try{ bkDir=await showDirectoryPicker({id:'photosurvey',mode:'readwrite',startIn:'pictures'}); bkOk=true; await bkKv('dir',bkDir); toast('💾 Backup foto in: '+bkDir.name,3000); }catch(e){ if(e.name!=='AbortError') toast('⚠️ Cartella non disponibile: '+e.message,4000); } bkShow(); }
+async function bkPerm(){ // da chiamare dentro un tocco: se il browser ha tolto l'accesso lo richiede
+  if(!BK_DIR||!bkDir) return false;
+  try{ if(await bkDir.queryPermission({mode:'readwrite'})==='granted') return true; return await bkDir.requestPermission({mode:'readwrite'})==='granted'; }catch(_){ return false; }
+}
+async function bkSave(p,id){
+  if(!BK_DIR||!bkDir||!bkOk) return;
+  try{ const sub=await bkDir.getDirectoryHandle(String(id),{create:true}); const fh=await sub.getFileHandle(p.name,{create:true}); const w=await fh.createWritable(); await w.write(p.blob); await w.close(); }
+  catch(e){ toast('⚠️ Backup non salvato ('+e.name+'): la foto verrà comunque inviata',4000); }
+}
+function bkShow(){ const r=$('#bkRow'); if(!r) return;
+  if(BK_DIR){ r.hidden=false; r.innerHTML=bkDir?`💾 Backup foto scattate: <b>${esc(bkDir.name)}/${esc(sel?sel.id:'')}</b> · <a href="#" id="bkCh">cambia</a>`:`💾 Backup foto scattate: <a href="#" id="bkCh">scegli cartella</a>`; $('#bkCh').onclick=e=>{ e.preventDefault(); bkPick(); }; }
+  else if(BK_SHARE){ r.hidden=false; r.innerHTML=`<label><input type="checkbox" id="bkSh" ${store.get('ps_bk_share')!=='0'?'checked':''}> 💾 Dopo l'invio salva copia delle foto scattate su File</label>`; $('#bkSh').onchange=e=>store.set('ps_bk_share',e.target.checked?'1':'0'); }
+  else r.hidden=true;
+}
+if(BK_DIR) bkKv('dir').then(h=>{ if(h){ bkDir=h; bkShow(); } }).catch(()=>{});
+
+async function addFiles(list,input,cam){
   const files=[...list].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
   input.value='';
   if(!files.length) return;
   $('#bSend').disabled=true; $('#bSend').innerHTML='<span class="spin"></span> Preparo le foto…';
-  for(const f of files){ const shot=await shotTime(f); const b=await shrink(f); photos.push({blob:b,url:URL.createObjectURL(b),shot}); }
+  for(const f of files){ const shot=await shotTime(f); const b=await shrink(f); const it={blob:b,url:URL.createObjectURL(b),shot,cam:!!cam};
+    it.name=fileName(it,new Set(photos.map(x=>x.name))); photos.push(it); if(cam) await bkSave(it,sel.id); }
   renderSheet();
 }
 /* data e ora di scatto: EXIF DateTimeOriginal, altrimenti data del file, altrimenti adesso */
@@ -463,6 +491,9 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) processQ
 
 $('#bSend').onclick=async()=>{
   if(!sel||!photos.length||!user()) return;
+  // iPhone/iPad: la condivisione va aperta subito, dentro il tocco, prima di ogni attesa
+  const bkFiles=BK_SHARE&&store.get('ps_bk_share')!=='0'?photos.filter(p=>p.cam).map(p=>new File([p.blob],p.name,{type:'image/jpeg'})):[];
+  if(bkFiles.length) navigator.share({files:bkFiles}).catch(()=>{});
   const btn=$('#bSend'); btn.disabled=true; btn.innerHTML='<span class="spin"></span> Preparo l\'invio…';
   try{
     // blocchi da max 12 MB / 20 foto (una mail ciascuno)
@@ -470,7 +501,8 @@ $('#bSend').onclick=async()=>{
     const flush=async()=>{ if(batch.length){ await qAdd({siteId:sel.id,name:user(),photos:batch,ts:Date.now()}); batch=[]; size=0; } };
     for(const p of photos){
       if(batch.length && (size+p.blob.size>BATCH_BYTES || batch.length>=BATCH_FILES)) await flush();
-      batch.push({name:fileName(p,used),b64:await b64(p.blob)}); size+=p.blob.size;
+      const n=p.name&&!used.has(p.name)?(used.add(p.name),p.name):fileName(p,used); // stesso nome del backup
+      batch.push({name:n,b64:await b64(p.blob)}); size+=p.blob.size;
     }
     await flush();
     photos.forEach(p=>URL.revokeObjectURL(p.url)); photos=[]; renderSheet();
@@ -703,6 +735,7 @@ function renderSheet(){
   $('#bSend').textContent = photos.length ? `Invia ${photos.length} foto all'archivio` : 'Invia foto';
   $('#howto').innerHTML = contactHtml(sel);
   $('#bMario').disabled=!CONTACTS;
+  bkShow();
 }
 
 /* ---------- avvio ---------- */
