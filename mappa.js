@@ -12,45 +12,45 @@ const yn=(k,l)=>({k,l,t:'yn'}), tx=(k,l,ph)=>({k,l,t:'text',ph}), nu=(k,l)=>({k,
 const SEC=[
  {id:'front',ic:'📋',title:'Frontespizio',f:[tx('soc','Società'),tx('pv','Codice P.V.'),tx('ind','Indirizzo'),tx('loc','Località - Provincia'),tx('gest','Gestore'),tx('tel','Telefono'),
    tx('piva','Partita IVA'),tx('oper','Operatore'),tx('data','Data'),NOTE,{k:'firma',l:'Timbro / firma Gestore',t:'sign'}]},
- {id:'dist',ic:'⛽',title:'Distributori',one:'Distributore',rep:1,f:[tx('num','N° distributore'),tx('ser','Seriale'),nu('anno','Anno'),
+ {id:'dist',ic:'⛽',title:'Distributori',one:'Distributore',f:[tx('num','N° distributore'),tx('ser','Seriale'),nu('anno','Anno'),
    ch('forn','Fornitore principale',['Gilbarco','Wayne','Tatsuno','Nuovo Pignone','Tokheim','Fimac','Maser','Altra marca'],1),
    {k:'pist',l:'Pistole',t:'grid',r:['SSP','HIQ P (ssp pr.)','GASOLIO','HIQ D (gasolio pr.)','ADBLUE'],c:['Numero','Portata std','Alta portata']},
    ch('tipo','Tipo',['MPD a 3 P','MPD a 4 P','MPD a 6 P','MPD a 8 P','Singolo','Doppio','Combo']),
    yn('pozz','Pozzetto antispandimento'),yn('fless','Flessibile rinforzato'),yn('prep','Collegamento Prepay'),yn('mid','MID/Nazionale'),
    ch('mod','Tipo modello',['Advantage','Euroline','Dimension Plus','Sk 700','MC 100','Global Star','Global Century','Elix','DPC 50','MC 200','Quantium 500','Quantium 510','Quantium 520','NPT 2/3','Altro'],1),COD,NOTE]},
- {id:'serb',ic:'🛢️',title:'Serbatoi',one:'Serbatoio',rep:1,f:[tx('num','N° progressivo serbatoio'),ch('prod','Prodotto',PROD),tx('cap','Capacità m³ (tipo/modello)'),
+ {id:'serb',ic:'🛢️',title:'Serbatoi',one:'Serbatoio',f:[tx('num','N° progressivo serbatoio'),ch('prod','Prodotto',PROD),tx('cap','Capacità m³ (tipo/modello)'),
    ch('stato','Stato',['Attivo','Non attivo']),ch('par','Tipo parete',['Singola','Doppia']),tx('dinst','Data installazione / fabbricazione'),
    yn('comp','Compartimentato'),yn('leva','Leva interlock'),tx('ord','Ordine n.'),yn('carico','Carico centralizzato'),COD,
    h('Vetrificazione e doppia parete'),yn('vetr','Vetrificazione interna'),nu('avetr','Anno vetrificazione'),yn('dopa','Trasformazione a doppia parete'),nu('adopa','Anno trasformazione'),tx('ditta','Ditta vetrif. / DOPA'),
    h('Passi d\'uomo e pozzetto'),nu('passi','N° passi d\'uomo'),ch('pmat','Materiale pozzetto',MAT,1),ch('ptipo','Tipo pozzetto',POZZ),yn('pcop','Coperchio pozzetto'),
    h('Monitoraggio'),ch('mon','Sistema di monitoraggio',['Manometro su serbatoio','Manometro esterno','A livello di liquido','Centralina ril. perdite']),
    tx('codliv','Cod. etichetta centralina di livello'),tx('codril','Cod. etichetta sist. ril. perdite'),NOTE]},
- {id:'pomp',ic:'🌀',title:'Pompe sommerse',one:'Pompa sommersa',rep:1,f:[tx('serb','Serbatoio n.'),ch('prod','Prodotto',PROD),yn('inst','Installato'),yn('dis','Disinstallato'),
+ {id:'pomp',ic:'🌀',title:'Pompe sommerse',one:'Pompa sommersa',f:[tx('serb','Serbatoio n.'),ch('prod','Prodotto',PROD),yn('inst','Installato'),yn('dis','Disinstallato'),
    ch('forn','Fornitore',['Barbero','Red Jacket','Altro'],1),tx('mod','Modello pompa (tipo/modello)'),ch('fuga','Rilevatore fuga',['Elettr.','Mecc.']),NOTE]},
- {id:'bar',ic:'🔩',title:'Impianto meccanico – barillotti',one:'Barillotto',rep:1,f:[tx('num','Barillotto n.'),ch('prod','Prodotto',PROD),ch('mat','Materiale',MAT,1),ch('ptipo','Tipo pozzetto',POZZ),NOTE]},
- {id:'tub',ic:'🧵',title:'Impianto meccanico – tubazioni',f:[h('Tubazioni benzina / gasolio'),nu('anno','Anno'),ch('par','Tipo parete',['Singola','Doppia']),
+ {id:'bar',ic:'🔩',title:'Impianto meccanico – barillotti',one:'Barillotto',f:[tx('num','Barillotto n.'),ch('prod','Prodotto',PROD),ch('mat','Materiale',MAT,1),ch('ptipo','Tipo pozzetto',POZZ),NOTE]},
+ {id:'tub',ic:'🧵',title:'Impianto meccanico – tubazioni',one:'Tubazioni',f:[h('Tubazioni benzina / gasolio'),nu('anno','Anno'),ch('par','Tipo parete',['Singola','Doppia']),
    tx('forn','Fornitore','es. Mannesmann, KPS, UPP, Tokheim, Wolftank, Petrotechnik, Franklin Fuel Systems, Fibrelite, SKM, Dal Magro'),NOTE]},
- {id:'prep',ic:'💳',title:'Pre-Pay',one:'Pre-Pay',rep:1,f:[tx('num','N° Pre-Pay'),ch('forn','Fornitore',['Gilbarco','Nuovo Pignone','Tokheim','Maser','Altro'],1),ch('sub','Sottomodello',['Master','Slave']),
+ {id:'prep',ic:'💳',title:'Pre-Pay',one:'Pre-Pay',f:[tx('num','N° Pre-Pay'),ch('forn','Fornitore',['Gilbarco','Nuovo Pignone','Tokheim','Maser','Altro'],1),ch('sub','Sottomodello',['Master','Slave']),
    tx('anno','Anno costruzione (data produzione)'),tx('matr','Matricola'),tx('mod','Tipo/modello'),tx('lett','Tipo lettore banconote'),yn('gabb','Presenza gabbie'),COD,
    h('Abilitazioni e kit'),yn('ids','Abilitazione IDS'),yn('banc','Abilitazione Bancomat'),yn('cart','Abilitazione Cartissima'),yn('sento','Kit Sento h24'),yn('ai','Kit AI System Management'),tx('antin','Altro kit antintrusione'),
    {k:'pist',l:'Pistole collegate',t:'grid',r:['SSP','GASOLIO','HIQ','HIQ P','HIQ D'],c:['N.']},NOTE]},
- {id:'post',ic:'🖥️',title:'Postpay (computer di stazione)',one:'Postpay',rep:1,f:[tx('num','N° Postpay'),tx('ser','Seriale'),ch('forn','Fornitore',['Gilbarco','Nuovo Pignone','Maser','Tokheim','Dres. Wayne','Altro'],1),
+ {id:'post',ic:'🖥️',title:'Postpay (computer di stazione)',one:'Postpay',f:[tx('num','N° Postpay'),tx('ser','Seriale'),ch('forn','Fornitore',['Gilbarco','Nuovo Pignone','Maser','Tokheim','Dres. Wayne','Altro'],1),
    tx('anno','Anno costruzione (data produzione)'),ch('ups','UPS',['Interno','Esterno']),ch('mod','Tipo/modello',['Puma Host (QNX)','Puma Pro (PPEU)','Standard Case','Fuel pos','Altro'],1),COD,NOTE]},
- {id:'noil',ic:'🏪',title:'Attività Non Oil',f:[yn('lav','Piazzola lavaggio a mano'),nu('lavmq','Piazzola lavaggio – mq'),yn('shop','Shopping'),nu('shopmq','Shopping – mq'),
+ {id:'noil',ic:'🏪',title:'Attività Non Oil',one:'Attività Non Oil',f:[yn('lav','Piazzola lavaggio a mano'),nu('lavmq','Piazzola lavaggio – mq'),yn('shop','Shopping'),nu('shopmq','Shopping – mq'),
    yn('bar','Bar'),nu('barmq','Bar – mq'),yn('off','Officina'),nu('offmq','Officina – mq'),yn('alt','Altra attività'),nu('altmq','Altra attività – mq'),tx('altdes','Altra attività – descrizione'),NOTE]},
- {id:'pubb',ic:'🪧',title:'Attrezzature pubblicitarie',f:[h('Insegne'),yn('band','Insegna a bandiera'),yn('ped','Insegna a bandiera a palo centrale (Pedestal)'),yn('t8','Totem da 8 m ADS'),yn('t6','Totem da 6 m ADS'),
+ {id:'pubb',ic:'🪧',title:'Attrezzature pubblicitarie',one:'Attrezzature pubblicitarie',f:[h('Insegne'),yn('band','Insegna a bandiera'),yn('ped','Insegna a bandiera a palo centrale (Pedestal)'),yn('t8','Totem da 8 m ADS'),yn('t6','Totem da 6 m ADS'),
    ch('mq','Insegne – mq',['4','5']),ch('tipo','Insegne – tipo',['Vecchia linea a trapezio','Vecchia linea rettangolare','Nuova linea 2014']),COD,
    h('Prezzari – prodotti esposti'),{k:'prez',l:'Prodotti per tipologia di prezzario',t:'grid',r:['A terra','Su palo a bandiera','Su totem','Su palo centrale','Su colonna pensilina','Altro'],c:['SSP','HIQ P','HIQ D','GPL','METANO'],chk:1},
    h('Cartellonistica'),nu('ac','Cartelli A/C – nr'),tx('acc','Cartelli A/C – cod. etichetta'),nu('mono','Monoposter – nr'),tx('monoc','Monoposter – cod. etichetta'),
    nu('pl','Pump leader – nr'),tx('plc','Pump leader – cod. etichetta'),nu('tri','Triposter – nr'),tx('tric','Triposter – cod. etichetta'),
    {k:'fabb',l:'Insegna su fabbricato',t:'multi',o:['Caffè','Shop','Ristorante','Altro']},NOTE]},
- {id:'elet',ic:'⚡',title:'Impianto elettrico',f:[yn('ge','Gruppo elettrogeno'),nu('gekw','Gruppo elettrogeno – kW'),nu('gea','Gruppo elettrogeno – anno'),tx('gec','Gruppo elettrogeno – cod. etichetta'),
+ {id:'elet',ic:'⚡',title:'Impianto elettrico',one:'Impianto elettrico',f:[yn('ge','Gruppo elettrogeno'),nu('gekw','Gruppo elettrogeno – kW'),nu('gea','Gruppo elettrogeno – anno'),tx('gec','Gruppo elettrogeno – cod. etichetta'),
    yn('gc','Gruppo continuità / stabilizzatore'),nu('gckw','Gruppo continuità – kW'),tx('gcc','Gruppo continuità – cod. etichetta'),
    nu('pali','Pali illuminazione piazzale – nr'),ch('lamp','Tipologia lampada',['Led','Alogena','Altro']),
    yn('rif','Rifasatore'),tx('rifc','Rifasatore – cod. etichetta'),yn('qe','Quadro elettrico'),ch('comp','Competenza quadro',['Solo oil','Solo non oil','Oil + non oil']),tx('qec','Quadro elettrico – cod. etichetta'),NOTE]},
- {id:'strut',ic:'🏗️',title:'Strutture fisse',f:[yn('pens','Pensilina'),nu('pensmq','Pensilina – mq'),nu('col','Numero di colonne'),nu('far','Faretti – nr'),ch('fart','Tipologia faretti',['Led','Alogena','Altro']),
+ {id:'strut',ic:'🏗️',title:'Strutture fisse',one:'Strutture fisse',f:[yn('pens','Pensilina'),nu('pensmq','Pensilina – mq'),nu('col','Numero di colonne'),nu('far','Faretti – nr'),ch('fart','Tipologia faretti',['Led','Alogena','Altro']),
    yn('pensv','Pensilina – linea vita'),yn('chio','Chiosco'),nu('chiomq','Chiosco – mq'),yn('fab','Fabbricato'),nu('fabmq','Fabbricato – mq'),yn('fabv','Fabbricato – linea vita'),nu('piazmq','Piazzale – mq'),NOTE]},
- {id:'minori',ic:'🧰',title:'Altre attrezzature',f:[yn('comp','Compressore'),tx('compcap','Compressore – capacità'),ch('compf','Compressore – fornitore',['Ceccato','Abac','Altro'],1),tx('compc','Compressore – cod. etichetta'),
+ {id:'minori',ic:'🧰',title:'Altre attrezzature',one:'Altre attrezzature',f:[yn('comp','Compressore'),tx('compcap','Compressore – capacità'),ch('compf','Compressore – fornitore',['Ceccato','Abac','Altro'],1),tx('compc','Compressore – cod. etichetta'),
    yn('ponte','Ponte sollevatore'),yn('pontef','Ponte sollevatore funzionante'),
    yn('cond','Condizionatore'),ch('condt','Condizionatore – tipologia',['Monosplit','Multisplit']),ch('condp','Condizionatore – potenza',['< 12 kW','> 12 kW']),
    tx('gas','Gas refrigerante','es. R-22, R-32, R-410A…'),tx('car','Carica circolante (kg esatti)'),
@@ -85,7 +85,12 @@ const css=`#mBody{padding:12px 12px 28px}
 .mp-btn.p{background:#0D2A4A;color:#fff}.mp-btn.a{background:#F2A900;color:#0D2A4A}.mp-btn.s{background:#eef0f3;color:#0D2A4A}.mp-btn.d{background:transparent;color:#C62828;font-weight:600;font-size:14px}
 .mp-sig{border:1px dashed #98a2b3;border-radius:10px;background:#fafbfc;width:100%;height:150px;touch-action:none;display:block}
 .mp-row{display:flex;gap:8px}.mp-row .mp-btn{flex:1}
-.mp-note{font-size:13px;color:#667085;line-height:1.45}`;
+.mp-note{font-size:13px;color:#667085;line-height:1.45}
+.mp-nav{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0 calc(6px + env(safe-area-inset-bottom));background:linear-gradient(rgba(245,246,248,0),#f5f6f8 30%)}
+.mp-nav button{flex:1;border:0;border-radius:14px;padding:15px 0;font-size:22px;font-weight:800;background:#0D2A4A;color:#fff}
+.mp-nav button.plus{background:#F2A900;color:#0D2A4A;flex:0 0 84px}.mp-nav button:disabled{opacity:.35}
+.mp-step{font-size:12.5px;color:#667085;margin:-4px 0 10px}
+.mp-del{border:0;background:transparent;color:#C62828;font-weight:600;font-size:14px;padding:10px 0;width:100%}`;
 
 let C=null, D=null, KEY='', root=null, view={s:null,i:-1};
 const $e=(t,a={},...k)=>{ const e=document.createElement(t); for(const [x,v] of Object.entries(a)){ if(x==='on') for(const [ev,fn] of Object.entries(v)) e.addEventListener(ev,fn); else if(x==='html') e.innerHTML=v; else if(v!==undefined&&v!==null&&v!==false) e.setAttribute(x,v===true?'':v); } for(const c of k.flat()) if(c!=null) e.append(c.nodeType?c:document.createTextNode(c)); return e; };
@@ -99,40 +104,40 @@ function prefill(){ const a=parseAddr(C.addr), F=D.front;
   const P={soc:C.soc||'Q8',pv:C.pv,ind:a.ind,loc:a.loc,gest:C.gestore||'',tel:C.tel||'',oper:C.user||'',data:today()};
   for(const [k,v] of Object.entries(P)) if(F[k]==null||F[k]==='') F[k]=v; }
 
-function render(){ root.innerHTML=''; if(!view.s) return home(); const s=secOf(view.s); if(s.rep&&view.i<0) return list(s); form(s); root.scrollTop=0; const pl=root.closest('.list')||root; pl.scrollTop=0; }
+// Passi della procedura: frontespizio, poi ogni cespite di ogni scheda (almeno uno per scheda)
+function steps(){ const L=[{s:'front',i:0}]; for(const x of SEC.slice(1)){ const A=D.rep[x.id]=D.rep[x.id]||[]; if(!A.length) A.push({}); A.forEach((_,i)=>L.push({s:x.id,i})); } return L; }
+function render(){ root.innerHTML=''; if(view.s==null) home(); else form(); const pl=root.closest('.list')||root; pl.scrollTop=0; }
+function go(n){ const L=steps(); view=(n<0||n>=L.length)?{s:null,i:-1}:L[n]; render(); }
+function cur(){ return steps().findIndex(x=>x.s===view.s&&x.i===view.i); }
 
 function home(){
-  root.append($e('div',{class:'mp-card'},$e('div',{class:'mp-note',html:`Censimento dei cespiti con impatto economico sul contratto di manutenzione. Compila le schede: i dati restano salvati su questo telefono finché non invii. Il PDF (una pagina per cespite) va nella cartella <b>DCIM</b> del PV.`})));
-  for(const s of SEC){ let n='', ok=false;
-    if(s.rep){ const L=D.rep[s.id]||[]; n=L.length?`${L.length}`:'0'; ok=L.length>0; }
-    else { ok=filled(s.id==='front'?D.front:D.sing[s.id]); n=ok?'✓':''; }
-    const sub=s.id==='front'?`PV ${C.pv} · ${D.front.gest||'gestore da indicare'}`:(s.rep?(ok?`${n} ${n==='1'?s.one.toLowerCase():'censiti'}`:'nessuno censito'):(ok?'compilata':'da compilare'));
-    root.append($e('button',{class:'mp-sec',on:{click:()=>{ view={s:s.id,i:-1}; render(); }}},$e('span',{class:'i'},s.ic),$e('span',{class:'t'},s.title,$e('span',{class:'s'},sub)),n!==''?$e('span',{class:'n'+(ok?' ok':'')},n):null,$e('span',{style:'color:#98a2b3'},'›')));
-  }
+  const L=steps();
+  root.append($e('div',{class:'mp-card'},$e('div',{class:'mp-note',html:`Censimento dei cespiti con impatto economico sul contratto di manutenzione. Si procede una scheda alla volta con <b>←</b> e <b>→</b>; con <b>＋</b> si aggiunge un altro cespite dello stesso tipo (es. un secondo distributore). I dati restano salvati su questo telefono finché non invii. Il PDF (una pagina per cespite) va nella cartella <b>DCIM</b> del PV.`})));
+  const started=L.some((x,i)=>i>0&&filled(D.rep[x.s][x.i]));
+  root.append($e('button',{class:'mp-btn p',style:'margin:0 0 12px',on:{click:()=>go(0)}},started?'▶ Riprendi il rilievo':'▶ Inizia il rilievo'));
+  for(const x of SEC){ const A=x.id==='front'?[D.front]:D.rep[x.id]; const nf=A.filter(o=>filled(o)).length;
+    const sub=x.id==='front'?`PV ${C.pv} · ${D.front.gest||'gestore da indicare'}`:(nf?`${nf} ${nf===1?'cespite compilato':'cespiti compilati'}`:'da compilare');
+    const first=L.findIndex(st=>st.s===x.id);
+    root.append($e('button',{class:'mp-sec',on:{click:()=>go(first)}},$e('span',{class:'i'},x.ic),$e('span',{class:'t'},x.title,$e('span',{class:'s'},sub)),
+      x.id!=='front'?$e('span',{class:'n'+(nf?' ok':'')},String(nf)):(filled(D.front)?$e('span',{class:'n ok'},'✓'):null),$e('span',{style:'color:#98a2b3'},'›'))); }
   root.append($e('button',{class:'mp-btn a',on:{click:()=>send()}},'📤 Genera PDF e invia in DCIM'));
   root.append($e('button',{class:'mp-btn s',on:{click:()=>preview()}},'👁 Anteprima PDF'));
   root.append($e('div',{class:'mp-note',style:'margin-top:10px'},`File: ${fname()}` + (D.sent?` · ultimo invio ${new Date(D.sent).toLocaleString('it-IT')}`:'')));
   root.append($e('button',{class:'mp-btn d',on:{click:()=>{ if(confirm('Cancellare tutti i dati del rilievo di questo PV?')){ localStorage.removeItem(KEY); load(); render(); } }}},'🗑 Svuota rilievo'));
 }
 
-function list(s){
-  const L=D.rep[s.id]=D.rep[s.id]||[];
-  root.append($e('div',{class:'mp-top'},$e('button',{on:{click:()=>{ view={s:null,i:-1}; render(); }}},'‹ Schede'),$e('h3',{},`${s.ic} ${s.title}`)));
-  L.forEach((o,i)=>{ const sub=[o.num||o.serb?`n. ${o.num||o.serb}`:'',o.prod,o.forn,o.mod,o.tipo].filter(Boolean).join(' · ');
-    root.append($e('div',{class:'mp-inst'},$e('span',{class:'t'},`${s.one} ${i+1}`,$e('span',{class:'s'},sub||'da compilare')),
-      $e('button',{on:{click:()=>{ view={s:s.id,i}; render(); }}},'Apri'),
-      $e('button',{'aria-label':'Elimina',on:{click:()=>{ if(confirm(`Eliminare ${s.one.toLowerCase()} ${i+1}?`)){ L.splice(i,1); save(); render(); } }}},'🗑'))); });
-  root.append($e('button',{class:'mp-add',on:{click:()=>{ L.push({}); save(); view={s:s.id,i:L.length-1}; render(); }}},`＋ Aggiungi ${s.one.toLowerCase()}`));
-}
-
-function form(s){
-  const o=s.rep?D.rep[s.id][view.i]:(s.id==='front'?D.front:(D.sing[s.id]=D.sing[s.id]||{}));
-  const back=()=>{ view={s:s.rep?s.id:null,i:-1}; render(); };
-  root.append($e('div',{class:'mp-top'},$e('button',{on:{click:back}},s.rep?'‹ Elenco':'‹ Schede'),$e('h3',{},s.rep?`${s.ic} ${s.one} ${view.i+1}`:`${s.ic} ${s.title}`)));
+function form(){
+  const s=secOf(view.s), L=steps(), n=cur(), A=s.id==='front'?null:D.rep[s.id], o=A?A[view.i]:D.front;
+  const tot=A?A.length:1, name=A?(tot>1?`${s.one} ${view.i+1} di ${tot}`:s.one):s.title;
+  root.append($e('div',{class:'mp-top'},$e('button',{on:{click:()=>{ view={s:null,i:-1}; render(); }}},'☰ Schede'),$e('h3',{},`${s.ic} ${name}`)));
+  root.append($e('div',{class:'mp-step'},`${s.title} · scheda ${n+1} di ${L.length}`));
   const card=$e('div',{class:'mp-card'}); root.append(card);
   for(const f of s.f) card.append(field(f,o));
-  root.append($e('button',{class:'mp-btn p',on:{click:back}},'✓ Fatto'));
-  if(s.rep) root.append($e('button',{class:'mp-btn s',on:{click:()=>{ D.rep[s.id].push({}); save(); view={s:s.id,i:D.rep[s.id].length-1}; render(); }}},`＋ Aggiungi un altro ${s.one.toLowerCase()}`));
+  if(A&&(tot>1||filled(o))) root.append($e('button',{class:'mp-del',on:{click:()=>{ if(!confirm(`Eliminare ${name.toLowerCase()}?`)) return; A.splice(view.i,1); if(!A.length) A.push({}); save(); view={s:s.id,i:Math.min(view.i,A.length-1)}; render(); }}},'🗑 Elimina questo cespite'));
+  root.append($e('div',{class:'mp-nav'},
+    $e('button',{'aria-label':'Indietro',title:'Indietro',on:{click:()=>go(n-1)}},'←'),
+    $e('button',{class:'plus','aria-label':'Nuovo cespite',title:A?`Nuovo cespite: altro ${s.one.toLowerCase()}`:'Il frontespizio è unico',disabled:!A,on:{click:()=>{ A.splice(view.i+1,0,{}); save(); view={s:s.id,i:view.i+1}; render(); if(window.toast) toast(`＋ Nuovo cespite: ${s.one} ${view.i+1}`,1800); }}},'＋'),
+    $e('button',{'aria-label':n===L.length-1?'Fine':'Avanti',title:n===L.length-1?'Fine: riepilogo e invio':'Avanti',on:{click:()=>go(n+1)}},n===L.length-1?'✓':'→')));
 }
 
 function field(f,o){
@@ -223,22 +228,21 @@ async function buildPdf(){
   if(D.front.firma) try{ sigImgs.set(D.front.firma,await doc.embedPng(await fetch(D.front.firma).then(r=>r.arrayBuffer()))); }catch(_){}
   sheet('Frontespizio','Scheda rilevamento attrezzature P.V.',secOf('front'),D.front);
   for(const s of SEC.slice(1)){
-    if(s.rep) (D.rep[s.id]||[]).forEach((o,i)=>sheet(`${s.one} ${i+1}`,s.title,s,o));
-    else if(filled(D.sing[s.id])) sheet(s.title,'',s,D.sing[s.id]); }
+    const A=(D.rep[s.id]||[]).filter(o=>filled(o)); A.forEach((o,i)=>sheet(A.length>1?`${s.one} ${i+1}`:s.one,s.title,s,o)); }
   pages.forEach((p,i)=>{ const t=`Pagina ${i+1} di ${pages.length}`; p.drawText(t,{x:W-MR-H.widthOfTextAtSize(t,7),y:mm(9),size:7,font:H,color:GRY}); });
   return new Blob([await doc.save()],{type:'application/pdf'});
 }
 async function preview(){ try{ if(window.toast) toast('📄 Preparo il PDF…',1500); const b=await buildPdf(); const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.target='_blank'; a.rel='noopener'; a.download=fname(); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); }
   catch(e){ if(window.toast) toast('⚠️ PDF non creato: '+e.message,4000); } }
-async function send(){ const n=SEC.slice(1).reduce((a,s)=>a+(s.rep?(D.rep[s.id]||[]).length:(filled(D.sing[s.id])?1:0)),0);
+async function send(){ const n=SEC.slice(1).reduce((a,s)=>a+(D.rep[s.id]||[]).filter(o=>filled(o)).length,0);
   if(!n){ if(window.toast) toast('Compila almeno una scheda oltre al frontespizio',3000); return; }
   if(!D.front.firma&&!confirm('Manca la firma del gestore nel frontespizio. Inviare comunque?')) return;
   try{ const b=await buildPdf(); await C.send(b,fname()); D.sent=Date.now(); save(); render(); }
   catch(e){ if(window.toast) toast('⚠️ PDF non creato: '+e.message,4000); } }
 
-function load(){ KEY='ps_mappa_'+C.pv; try{ D=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(_){ D=null; } if(!D||!D.front) D={front:{},rep:{},sing:{}}; D.rep=D.rep||{}; D.sing=D.sing||{}; prefill(); save(); }
+function load(){ KEY='ps_mappa_'+C.pv; try{ D=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(_){ D=null; } if(!D||!D.front) D={front:{},rep:{},sing:{}}; D.rep=D.rep||{}; for(const [k,v] of Object.entries(D.sing||{})) if(!D.rep[k]&&v) D.rep[k]=[v]; delete D.sing; prefill(); save(); }
 function open(el,ctx){ if(!document.getElementById('mpCss')){ const s=document.createElement('style'); s.id='mpCss'; s.textContent=css; document.head.append(s); }
   C=ctx; root=el; view={s:null,i:-1}; load(); render(); }
-function back(){ if(!view.s) return false; const s=secOf(view.s); view={s:(s.rep&&view.i>=0)?s.id:null,i:-1}; render(); return true; }
+function back(){ if(view.s==null) return false; view={s:null,i:-1}; render(); return true; }
 window.Mappa={open,back,buildPdf:()=>buildPdf(),fname:()=>fname()};
 })();
