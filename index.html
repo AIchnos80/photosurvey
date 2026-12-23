@@ -704,9 +704,9 @@ function closeReq(){ $('#pReq').classList.remove('open'); }
 /* ---------- Mappatura impianto (solo PV Q8): pagina della procedura guidata ---------- */
 async function openMap(){ if(!sel||sel.c!=='Q8') return; if(!user()){ openUser(); return; } $('#mId').textContent=sel.id; $('#mMan').textContent=manOf(sel); $('#mAddr').textContent=sel.a.replace(/^\d+\s/,'');
   $('#pMap').classList.add('open'); history.pushState({map:1},'');
-  try{ if(!window.Mappa) await loadScript('mappa.js?v=2');
+  try{ if(!window.Mappa) await loadScript('mappa.js?v=3');
     const c=CONTACTS&&CONTACTS[sel.id]||[]; const pv=sel;
-    Mappa.open($('#mBody'),{pv:pv.id,soc:pv.c,addr:pv.a,gestore:c[0]||'',tel:c[1]||'',user:user(),code:userCode(user()),
+    Mappa.open($('#mBody'),{pv:pv.id,soc:pv.c,addr:pv.a,gestore:c[0]||'',tel:c[1]||'',user:user(),code:userCode(user()),camera:(t,add)=>inAppCam(t,add),
       send:async(blob,name)=>{ await qAdd({siteId:pv.id,name:user(),photos:[{name,b64:await b64(blob)}],ts:Date.now()}); updPending(); processQueue(); toast(`📤 ${name} in invio alla cartella DCIM del PV`,4000); }});
   }catch(e){ $('#mBody').innerHTML='<div class="muted" style="padding:20px">Procedura non disponibile: serve la rete al primo utilizzo.</div>'; } }
 function closeMap(){ $('#pMap').classList.remove('open'); }
