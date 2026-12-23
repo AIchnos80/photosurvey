@@ -187,7 +187,7 @@
 <section class="page" id="pMap" aria-label="Mappatura impianto">
   <header><button class="back" id="bMapBack" aria-label="Indietro">←</button><h2>📦 Mappatura impianto</h2></header>
   <div class="pvh"><div class="row"><span class="badge" id="mId"></span><span class="muted">Q8</span><span class="man" id="mMan" title="Manutentore"></span></div><div id="mAddr" style="margin-top:6px;font-weight:600"></div></div>
-  <div class="list" id="mBody"><div class="blk"><h3>Aggiorna mappatura punto vendita</h3><div class="soon">Procedura guidata per aggiornare il documento "Mappatura impianto": in preparazione.</div></div></div>
+  <div class="list" id="mBody"><div class="muted" style="padding:20px">Carico la procedura…</div></div>
 </section>
 <section class="page" id="pDet" aria-label="Dettagli Intervento">
   <header><button class="back" id="bDetBack" aria-label="Indietro">←</button><h2>📝 Dettagli Intervento</h2></header>
@@ -702,13 +702,18 @@ $('#bDetBack').onclick=()=>{ if(history.state&&history.state.det) history.back()
 function openReq(){ if(!sel) return; $('#rAll').checked=true; $('#rAllL').textContent='Tutte'; renderReq(); loadReq(); $('#pReq').classList.add('open'); history.pushState({req:1},''); }
 function closeReq(){ $('#pReq').classList.remove('open'); }
 /* ---------- Mappatura impianto (solo PV Q8): pagina della procedura guidata ---------- */
-function openMap(){ if(!sel||sel.c!=='Q8') return; $('#mId').textContent=sel.id; $('#mMan').textContent=manOf(sel); $('#mAddr').textContent=sel.a.replace(/^\d+\s/,'');
-  $('#pMap').classList.add('open'); history.pushState({map:1},''); }
+async function openMap(){ if(!sel||sel.c!=='Q8') return; if(!user()){ openUser(); return; } $('#mId').textContent=sel.id; $('#mMan').textContent=manOf(sel); $('#mAddr').textContent=sel.a.replace(/^\d+\s/,'');
+  $('#pMap').classList.add('open'); history.pushState({map:1},'');
+  try{ if(!window.Mappa) await loadScript('mappa.js?v=1');
+    const c=CONTACTS&&CONTACTS[sel.id]||[]; const pv=sel;
+    Mappa.open($('#mBody'),{pv:pv.id,soc:pv.c,addr:pv.a,gestore:c[0]||'',tel:c[1]||'',user:user(),code:userCode(user()),
+      send:async(blob,name)=>{ await qAdd({siteId:pv.id,name:user(),photos:[{name,b64:await b64(blob)}],ts:Date.now()}); updPending(); processQueue(); toast(`📤 ${name} in invio alla cartella DCIM del PV`,4000); }});
+  }catch(e){ $('#mBody').innerHTML='<div class="muted" style="padding:20px">Procedura non disponibile: serve la rete al primo utilizzo.</div>'; } }
 function closeMap(){ $('#pMap').classList.remove('open'); }
 $('#bMap').onclick=openMap;
-$('#bMapBack').onclick=()=>{ if(history.state&&history.state.map) history.back(); else closeMap(); };
+$('#bMapBack').onclick=()=>{ if(window.Mappa&&Mappa.back()) return; if(history.state&&history.state.map) history.back(); else closeMap(); };
 $('#bReqBack').onclick=()=>{ if(history.state&&history.state.req) history.back(); else closeReq(); };
-window.addEventListener('popstate',()=>{ if(window.duvriOpen&&duvriOpen()) closeDuvri(); else if(window.duvriEniOpen&&duvriEniOpen()) closeDuvriEni(); else if($('#pMap').classList.contains('open')) closeMap(); else if($('#pDet').classList.contains('open')) closeDet(); else closeReq(); });
+window.addEventListener('popstate',()=>{ if(window.duvriOpen&&duvriOpen()) closeDuvri(); else if(window.duvriEniOpen&&duvriEniOpen()) closeDuvriEni(); else if($('#pMap').classList.contains('open')){ if(window.Mappa&&Mappa.back()) history.pushState({map:1},''); else closeMap(); } else if($('#pDet').classList.contains('open')) closeDet(); else closeReq(); });
 // DUVRI Q8: modulo caricato solo quando serve (duvri.js + modello duvri_q8.pdf)
 function loadScript(src){ return new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>ko(new Error('non disponibile')); document.head.appendChild(s); }); }
 $('#bDuvri').onclick=async()=>{ if(!DREQ||!sel) return;
