@@ -169,6 +169,7 @@
   <div class="btns">
     <button class="btn p" id="bCam">📷 Scatta foto</button>
     <button class="btn s" id="bGal">🖼️ Galleria</button>
+    <span class="tip" id="tMap" title="Aggiorna mappatura punto vendita" style="display:none"><button class="btn s mini" id="bMap" aria-label="Aggiorna mappatura punto vendita"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 10l8 3.5 8-3.5v8.5L12 22l-8-3.5z"/><path d="M12 13.5V22"/><path d="M4 10L2 6.5l8-3.5 2 3.5"/><path d="M20 10l2-3.5-8-3.5-2 3.5"/></svg></button></span>
     <span class="tip" id="tMario" title="Modalità Super Mario Bros"><button class="btn s mini" id="bMario" disabled aria-label="Modalità Super Mario Bros">🔧</button></span>
   </div>
   <input type="file" id="fGal" accept="image/*" multiple hidden>
@@ -182,6 +183,11 @@
   <header><button class="back" id="bReqBack" aria-label="Indietro">←</button><h2>🔧 Richieste non evase</h2><label class="sw" id="rSw" title="ON = tutte le richieste · OFF = solo FORFAIT"><span class="swl" id="rAllL">Tutte</span><input type="checkbox" id="rAll" checked aria-label="Mostra tutte le richieste (ON) oppure solo FORFAIT (OFF)"><span class="track"></span></label></header>
   <div class="pvh"><div class="row"><span class="badge" id="rId"></span><span class="muted" id="rCo"></span><span class="man" id="rMan" title="Manutentore"></span></div><div id="rAddr" style="margin-top:6px;font-weight:600"></div><div class="muted" id="rUpd" style="margin-top:4px;font-size:13px"></div></div>
   <div class="list" id="rList"></div>
+</section>
+<section class="page" id="pMap" aria-label="Mappatura impianto">
+  <header><button class="back" id="bMapBack" aria-label="Indietro">←</button><h2>📦 Mappatura impianto</h2></header>
+  <div class="pvh"><div class="row"><span class="badge" id="mId"></span><span class="muted">Q8</span><span class="man" id="mMan" title="Manutentore"></span></div><div id="mAddr" style="margin-top:6px;font-weight:600"></div></div>
+  <div class="list" id="mBody"><div class="blk"><h3>Aggiorna mappatura punto vendita</h3><div class="soon">Procedura guidata per aggiornare il documento "Mappatura impianto": in preparazione.</div></div></div>
 </section>
 <section class="page" id="pDet" aria-label="Dettagli Intervento">
   <header><button class="back" id="bDetBack" aria-label="Indietro">←</button><h2>📝 Dettagli Intervento</h2></header>
@@ -695,8 +701,14 @@ function closeDet(){ detReset(); $('#pDet').classList.remove('open'); }
 $('#bDetBack').onclick=()=>{ if(history.state&&history.state.det) history.back(); else closeDet(); };
 function openReq(){ if(!sel) return; $('#rAll').checked=true; $('#rAllL').textContent='Tutte'; renderReq(); loadReq(); $('#pReq').classList.add('open'); history.pushState({req:1},''); }
 function closeReq(){ $('#pReq').classList.remove('open'); }
+/* ---------- Mappatura impianto (solo PV Q8): pagina della procedura guidata ---------- */
+function openMap(){ if(!sel||sel.c!=='Q8') return; $('#mId').textContent=sel.id; $('#mMan').textContent=manOf(sel); $('#mAddr').textContent=sel.a.replace(/^\d+\s/,'');
+  $('#pMap').classList.add('open'); history.pushState({map:1},''); }
+function closeMap(){ $('#pMap').classList.remove('open'); }
+$('#bMap').onclick=openMap;
+$('#bMapBack').onclick=()=>{ if(history.state&&history.state.map) history.back(); else closeMap(); };
 $('#bReqBack').onclick=()=>{ if(history.state&&history.state.req) history.back(); else closeReq(); };
-window.addEventListener('popstate',()=>{ if(window.duvriOpen&&duvriOpen()) closeDuvri(); else if(window.duvriEniOpen&&duvriEniOpen()) closeDuvriEni(); else if($('#pDet').classList.contains('open')) closeDet(); else closeReq(); });
+window.addEventListener('popstate',()=>{ if(window.duvriOpen&&duvriOpen()) closeDuvri(); else if(window.duvriEniOpen&&duvriEniOpen()) closeDuvriEni(); else if($('#pMap').classList.contains('open')) closeMap(); else if($('#pDet').classList.contains('open')) closeDet(); else closeReq(); });
 // DUVRI Q8: modulo caricato solo quando serve (duvri.js + modello duvri_q8.pdf)
 function loadScript(src){ return new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>ko(new Error('non disponibile')); document.head.appendChild(s); }); }
 $('#bDuvri').onclick=async()=>{ if(!DREQ||!sel) return;
@@ -725,6 +737,7 @@ function renderSheet(){
   if(!sel) return;
   $('#sId').textContent=sel.id; $('#sId').className='badge'+(sel.c==='Q8'?'':' eni');
   $('#sCo').textContent=sel.c; $('#sMan').textContent=manOf(sel); $('#sAddr').textContent=sel.a.replace(/^\d+\s/,'');
+  $('#tMap').style.display=sel.c==='Q8'?'':'none';
   $('#sDist').textContent = me ? `a ${dist(me[0],me[1],sel.lat,sel.lon).toFixed(1)} km da te` : '';
   $('#sNoDir').hidden=!!sel.d; $('#bCam').disabled=$('#bGal').disabled=!sel.d;
   const t=$('#thumbs'); t.innerHTML='';
