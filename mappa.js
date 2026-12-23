@@ -6,6 +6,7 @@ const PDFLIB='https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js';
 const PROD=['SSP','GAS','HIQ','HIQ P','HIQ D'];
 const POZZ=['Antispand.','Muratura','Lamiera'], MAT=['Roplast','Netek','Metalterno','Altro'];
 const COD={k:'cod',l:'Cod. Sistema/Etichetta',t:'text',ph:'es. PV18-…'};
+const CLS=['B125','C250','D400','Manufatto artigianale'], STATO=['Buono stato generale','Molle danneggiate/chiusure mancanti','In avanzato stato di degrado'];
 const NOTE={k:'note',l:'Note',t:'area'};
 const yn=(k,l)=>({k,l,t:'yn'}), tx=(k,l,ph)=>({k,l,t:'text',ph}), nu=(k,l)=>({k,l,t:'num'}), ch=(k,l,o,alt)=>({k,l,t:'ch',o,alt}), h=l=>({t:'h',l});
 
@@ -25,6 +26,11 @@ const SEC=[
    h('Passi d\'uomo e pozzetto'),nu('passi','N° passi d\'uomo'),ch('pmat','Materiale pozzetto',MAT,1),ch('ptipo','Tipo pozzetto',POZZ),yn('pcop','Coperchio pozzetto'),
    h('Monitoraggio'),ch('mon','Sistema di monitoraggio',['Manometro su serbatoio','Manometro esterno','A livello di liquido','Centralina ril. perdite']),
    tx('codliv','Cod. etichetta centralina di livello'),tx('codril','Cod. etichetta sist. ril. perdite'),NOTE]},
+ {id:'can',ic:'🕳️',title:'Canalette e chiusini',one:'Canalette e chiusini',f:[
+   ...[['acc','Accesso'],['usc','Uscita'],['pens','Perimetro pensilina'],['alt','Altro']].flatMap(([k,l])=>[h('Canalette – '+l),yn(k,'Presente'),...(k==='alt'?[tx(k+'d','Descrizione / posizione')]:[]),
+     ch(k+'l','Larghezza (cm)',['10','15','20','25','30']),nu(k+'s','Sviluppo (m)'),ch(k+'c','Classe',CLS),ch(k+'st','Stato',STATO)]),
+   ...[['b125','B125'],['c250','C250'],['d400','D400'],['palt','Altro (chiusini mandorlato acciaio/alluminio)']].flatMap(([k,l],i)=>[...(i?[]:[h('Passi d\'uomo serbatoio / abbinamenti')]),
+     nu(k+'n',`${l} – n°`),ch(k+'st',`${l} – stato`,STATO),tx(k+'no',`${l} – note`)]),NOTE]},
  {id:'pomp',ic:'🌀',title:'Pompe sommerse',one:'Pompa sommersa',f:[tx('serb','Serbatoio n.'),ch('prod','Prodotto',PROD),yn('inst','Installato'),yn('dis','Disinstallato'),
    ch('forn','Fornitore',['Barbero','Red Jacket','Altro'],1),tx('mod','Modello pompa (tipo/modello)'),ch('fuga','Rilevatore fuga',['Elettr.','Mecc.']),NOTE]},
  {id:'bar',ic:'🔩',title:'Impianto meccanico – barillotti',one:'Barillotto',f:[tx('num','Barillotto n.'),ch('prod','Prodotto',PROD),ch('mat','Materiale',MAT,1),ch('ptipo','Tipo pozzetto',POZZ),NOTE]},
